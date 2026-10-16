@@ -14,11 +14,11 @@ Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/
 
 ## Step 0: Set up
 
-**Called by /ship** (`--state <folder>` given): the branch, spec and state folder already exist. Use them and go to Step 1.
+**Called by /ship** (`--state <folder>` given): the branch, spec, state folder and evidence folder (`<repo root>/.context/ship/<slug>/evidence/`) already exist. Use them and go to Step 1.
 
 **Otherwise:**
 1. **Spec.** Use the argument if it is a file, else a `.specs/*.md` file the branch adds or changes (`git diff --name-only origin/main...HEAD -- .specs`). It must have `## Acceptance` with every item starting with a surface tag (`[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`). If there is no such spec, **stop** and say so; do not invent Acceptance items.
-2. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix) with `state.md`, `decisions.md`, `questions.md` and `evidence/`, in the formats /ship uses. If it already exists, resume from `state.md`.
+2. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix) with `state.md`, `decisions.md` and `questions.md`, plus the evidence folder `<repo root>/.context/ship/<slug>/evidence/`, in the formats and ignore rule /ship uses. If it already exists, resume from `state.md`.
 
 ## Step 1: Surfaces
 
@@ -31,7 +31,7 @@ Each round is one Workflow run. Record its `runId` in `state.md`; if a round is 
 ```
 Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
   args: { surfaces: [{surface, items, reason}], specPath, round, final,
-          evidenceDir: "<abs state folder>/evidence", repo: "<abs repo root>" } })
+          evidenceDir: "<abs repo root>/.context/ship/<slug>/evidence", repo: "<abs repo root>" } })
 ```
 
 `final` is true only with `--final`.
@@ -47,8 +47,8 @@ With `--final`: run one round. Fix what it confirms and re-run only what failed;
 ## Step 3: Result
 
 Write `qa.md` in the state folder, replacing any earlier one:
-- One line per Acceptance item: `<surface> | <pass|fail|skipped> | <shows> | <evidence path>`.
-- Each walkthrough video: `<surface> | <path> | <items it covers>`.
+- One line per Acceptance item: `<surface> | <pass|fail|skipped> | <shows> | <absolute evidence path>`.
+- Each walkthrough video: `<surface> | <absolute path> | <items it covers>`.
 - Open escalations, by their line in `questions.md`.
 
 QA is **done** when every Acceptance item passed in the last round with a `test -s`-confirmed file, every UI item (`[desktop]`, `[ios]`, `[web]`) passed on a screenshot or video, and with `--final`, every UI surface has a confirmed walkthrough video.

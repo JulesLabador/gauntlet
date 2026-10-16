@@ -23,12 +23,12 @@ Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflo
    - `ledger.md`: one line per finding handled: `<round> | <fixed|dismissed> | <file>:<line> | <claim> | <reason or commit>`. `<claim>` is the finding's `title` copied verbatim; the review workflow matches repeats on file + title in code.
    - `decisions.md`: the decisions log for the report.
    - `questions.md`: the escalation queue (see **Asking the user**).
-   - `evidence/`: screenshots, logs, videos.
+5. Create the evidence folder `<repo root>/.context/ship/<slug>/evidence/` for screenshots, logs and videos. It sits in the working tree so the user can open it in Finder, not inside hidden `.git`. If `git check-ignore -q .context` fails, append `.context/` to `$(git rev-parse --git-common-dir)/info/exclude` so it is never committed. Give the user absolute paths to anything in it.
 
 ## Step 1: Implement
 
 **Bug mode.** If the spec has a `## Bug` section (written by you from a bug description, or by `/gauntlet:ship-grill`) (repro steps, expected vs actual), do this first:
-1. Reproduce the bug live on its surface and save the evidence under `evidence/before/`. If it will not reproduce, stop and ask with what you tried; never fix a bug you could not see.
+1. Reproduce the bug live on its surface and save the evidence under `<evidence folder>/before/`. If it will not reproduce, stop and ask with what you tried; never fix a bug you could not see.
 2. Find the root cause and log it in `decisions.md`. If the right fix is a design choice (two reasonable behaviours, or a change to a contract), escalate it.
 3. Write a test that fails because of the bug, and commit it with the fix. The fix goes at the root cause, not where the symptom shows.
 The Acceptance items must include the repro, so the QA loop proves it no longer happens.
