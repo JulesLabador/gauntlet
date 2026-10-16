@@ -1,0 +1,57 @@
+---
+name: ship-qa
+description: Prove a branch works live — test every Acceptance item of a spec on its real surface (API, CLI, web, desktop, iOS), have a skeptic re-run each reported bug, fix the confirmed ones with mutation-checked tests, and loop (up to 5 rounds) until every item passes with checked proof — screenshots or video for UI items, one walkthrough video per UI surface on the final round. Use when the user types /ship-qa, or says "QA this branch", "prove it works", "validate this against the spec", "e2e test this and fix what breaks", or similar. /ship runs it for its QA steps.
+argument-hint: "[--state <folder>] [--final] [spec path]"
+---
+
+# ship-qa
+
+Prove, live and with files a reader can open, that the branch does what its spec's Acceptance items say. Fixing a confirmed bug never needs the user's approval.
+
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Commit discipline, Fix or escalate, Stop rules, Asking the user).
+
+Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js` and its `gauntlet:skeptic` agent.
+
+## Step 0: Set up
+
+**Called by /ship** (`--state <folder>` given): the branch, spec and state folder already exist. Use them and go to Step 1.
+
+**Otherwise:**
+1. **Spec.** Use the argument if it is a file, else a `.specs/*.md` file the branch adds or changes (`git diff --name-only origin/main...HEAD -- .specs`). It must have `## Acceptance` with every item starting with a surface tag (`[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`). If there is no such spec, **stop** and say so; do not invent Acceptance items.
+2. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix) with `state.md`, `decisions.md`, `questions.md` and `evidence/`, in the formats /ship uses. If it already exists, resume from `state.md`.
+
+## Step 1: Surfaces
+
+Surfaces = the tags on Acceptance items, plus every app or package the diff touches (judge from top-level folders and the repo's CLAUDE.md or README). Record why each surface is in.
+
+## Step 2: QA loop
+
+Each round is one Workflow run. Record its `runId` in `state.md`; if a round is cut off, relaunch it with the same args plus `resumeFromRunId`.
+
+```
+Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
+  args: { surfaces: [{surface, items, reason}], specPath, round, final,
+          evidenceDir: "<abs state folder>/evidence", repo: "<abs repo root>" } })
+```
+
+`final` is true only with `--final`.
+
+After each round:
+1. **Check the proof.** Run `test -s` on every `evidence` path and every `videos` path the round returned. A missing or empty file turns that item into a fail (no proof). A missing video counts like an entry in `missing_videos`. Never accept a pass whose file you have not checked.
+2. **Fix.** For each `confirmed_bugs` entry: write a failing test, fix at the root cause, mutation-check (revert the fix with a targeted edit, never `git stash`; confirm the test fails; restore), commit per **Commit discipline**.
+3. **Log.** `rejected_bugs` go in `decisions.md` with the skeptic's reason. A `blocked` entry (for example a sign-in only a person can do) and anything **Fix or escalate** says to escalate go in `questions.md`.
+4. **Next round** on the failed items, items without proof and missing videos, plus a fresh adversarial pass. **Stop rules** apply.
+
+With `--final`: run one round. Fix what it confirms and re-run only what failed; if the same item fails again, queue it as "not converging".
+
+## Step 3: Result
+
+Write `qa.md` in the state folder, replacing any earlier one:
+- One line per Acceptance item: `<surface> | <pass|fail|skipped> | <shows> | <evidence path>`.
+- Each walkthrough video: `<surface> | <path> | <items it covers>`.
+- Open escalations, by their line in `questions.md`.
+
+QA is **done** when every Acceptance item passed in the last round with a `test -s`-confirmed file, every UI item (`[desktop]`, `[ios]`, `[web]`) passed on a screenshot or video, and with `--final`, every UI surface has a confirmed walkthrough video.
+
+**Called by /ship:** return to it with done or not done; /ship handles escalations and the report.
+**Otherwise:** ask the queued questions per **Asking the user**, then report done or not done with the `qa.md` table.

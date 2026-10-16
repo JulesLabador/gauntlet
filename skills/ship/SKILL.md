@@ -11,7 +11,7 @@ Carry one spec from approved to merge-ready without the user watching. The user 
 
 Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Report rules, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
-Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:ship-review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail` and `mattpocock-skills`, which the plugin declares; if one is missing, stop and say which.
+Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:ship-qa`, `gauntlet:ship-review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail` and `mattpocock-skills`, which the plugin declares; if one is missing, stop and say which.
 
 ## Step 0: Gate and state
 
@@ -40,19 +40,7 @@ At a fork the spec's Decisions answer, follow the spec. At a fork they do not an
 
 ## Step 2: QA loop
 
-Surfaces = the tags on Acceptance items, plus every app or package the diff touches (judge from top-level folders and the repo's CLAUDE.md or README). Record why each surface is in.
-
-Each round is one Workflow run:
-
-```
-Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
-  args: { surfaces: [{surface, items, reason}], specPath, round, final: false,
-          evidenceDir: "<abs state folder>/evidence", repo: "<abs repo root>" } })
-```
-
-Check the proof first: run `test -s` on every `evidence` path and every `videos` path the round returned. A missing or empty file turns that item into a fail (no proof), and a missing video counts like an entry in `missing_videos`; both go into the next round. Never accept a pass whose file you have not checked.
-
-For each `confirmed_bugs` entry: write a failing test, fix, mutation-check, commit. Log `rejected_bugs` in `decisions.md` with the skeptic's reason. A `blocked` entry (for example a sign-in only a person can do) is an escalation. Run the next round on the failed items plus a fresh adversarial pass. **Stop rules** apply.
+Run the `gauntlet:ship-qa` skill with args `--state <abs state folder> <spec path>`. It tests every Acceptance item live, fixes confirmed bugs with mutation-checked tests, checks the proof files, and writes `qa.md` in the state folder. Escalations it queues go in this run's `questions.md`. When it returns, continue here.
 
 ## Step 3: Review, PR, CI and bots
 
@@ -60,14 +48,13 @@ Run the `gauntlet:ship-review` skill with args `--state <abs state folder> <spec
 
 ## Step 4: Final pass
 
-Run one QA round with `final: true` (walkthrough video per surface with a UI) and one `ship-local-review-round` with `mode: "deep"` (args as in `ship-review`). If either finds something, fix it, push, and run **one** more `gauntlet:pr-review-wait` round, then stop. If the final pass finds something a second time, escalate it as "not converging" instead of restarting.
+Run `gauntlet:ship-qa` with args `--state <abs state folder> --final <spec path>` (walkthrough video per surface with a UI) and one `ship-local-review-round` with `mode: "deep"` (args as in `ship-review`). If either finds something, fix it, push, and run **one** more `gauntlet:pr-review-wait` round, then stop. If the final pass finds something a second time, escalate it as "not converging" instead of restarting.
 
 ## Step 5: Done
 
 Ping "ready to merge" only when all of these hold; otherwise escalate what is missing:
 - `${CLAUDE_PLUGIN_ROOT}/skills/pr-review-wait/scripts/ready_block.sh` exits 0 (CI green, every bot thread answered).
 - Every fixed bug has a mutation-checked test.
-- Every Acceptance item passed live in the last QA round, with an evidence file that `test -s` confirms. Items on a UI surface (`[desktop]`, `[ios]`, `[web]`) passed on a screenshot or video, never a log alone.
-- Each tested surface with a UI has one walkthrough video that `test -s` confirms, and `missing_videos` was empty in the final round.
+- The final `gauntlet:ship-qa` run returned done: every Acceptance item passed live with checked proof, and each UI surface has a walkthrough video (`qa.md`).
 
-Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section: one line per Acceptance item with its result, what its file shows (the `shows` text), and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, and send a PushNotification: "<feature>: PR #<n> ready to merge". If the session runs in a worktree you entered, exit it with `action: "keep"`.
+Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section built from `qa.md`: one line per Acceptance item with its result, what its file shows, and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, and send a PushNotification: "<feature>: PR #<n> ready to merge". If the session runs in a worktree you entered, exit it with `action: "keep"`.
