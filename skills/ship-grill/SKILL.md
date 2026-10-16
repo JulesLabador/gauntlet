@@ -1,0 +1,15 @@
+---
+name: ship-grill
+description: Grill a plan with Matt Pocock's grilling skill, then write the .specs/<feature>.md that /gauntlet:ship requires.
+disable-model-invocation: true
+---
+
+1. Call the Skill tool with `mattpocock-skills:grilling` (the full name, never bare "grilling") and follow it. One override: ask each round through AskUserQuestion (`mcp__conductor__AskUserQuestion` in Conductor), the recommended option first, instead of a prose list.
+
+2. Once the user confirms, write `.specs/<feature>.md` with these exact headings. No synonyms: /ship matches them literally.
+   - `## Decisions`: one numbered line per settled decision, with its reason.
+   - `## Acceptance`: user-visible checks QA must prove live, each starting with a surface tag: `[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`.
+   - `## Out of scope`: what was ruled out.
+   - `## Bug` (bug fixes only): repro steps, expected vs actual; the repro is also an Acceptance item.
+
+3. Before reporting done, run `grep '^## ' <spec>` and confirm the headings above are present and every Acceptance line starts with `[`. Fix the spec if not.

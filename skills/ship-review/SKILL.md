@@ -1,0 +1,57 @@
+---
+name: ship-review
+description: Take a branch whose code is already written to a reviewed PR — commit what is uncommitted, run a local multi-reviewer review loop that fixes verified bugs (up to 5 rounds), open or reuse the PR, then run the CI and review-bot loop (up to 5 rounds) — asking the user only about design decisions, batched through the question tool. Use when the user types /ship-review, or says "review and ship this", "open a PR and get it through review", "review this branch and fix what you find", "loop the reviews until clean", or similar. /ship runs it for its review steps.
+argument-hint: "[--state <folder>] [spec path | what the branch should do]"
+---
+
+# ship-review
+
+Carry a written branch through review to an open PR with CI and the bots answered. The user is asked only about design decisions. Fixing a verified bug never needs their approval.
+
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Report rules, Fix or escalate, Stop rules, Asking the user).
+
+Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js`, the skills `gauntlet:crossexam` and `gauntlet:pr-review-wait`, and the plugins `ponytail` and `mattpocock-skills`. If one is missing, stop and say which.
+
+## Step 0: Set up
+
+**Called by /ship** (`--state <folder>` given): the branch, commits, spec and state folder already exist. Use them and go to Step 1.
+
+**Otherwise:**
+1. **Branch.** On the default branch, create one per **Branch** in the shared rules (`git switch -c` carries uncommitted work along).
+2. **Commit.** Commit every uncommitted change in `git status --porcelain`, staged by explicit path (never `git add -A` / `commit -a`), split per **Commit discipline**.
+3. **Spec.** Use, in order: the argument if it is a file; a `.specs/*.md` file the branch adds or changes (`git diff --name-only origin/main...HEAD -- .specs`); otherwise the argument text plus the branch's commit messages (`git log origin/main..HEAD --format='%s%n%b'`). Pass the path or that text as `spec`.
+4. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix), with `state.md` (step, round, `runId` of the workflow round in flight), `ledger.md`, `decisions.md`, `questions.md`. Same formats as /ship. If it already exists, resume from `state.md`.
+
+## Step 1: Local review loop
+
+Each round is one Workflow run:
+
+```
+Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js",
+  args: { deepScript: "${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js",
+          mode: "deep" | "shallow", spec, ledger: "<contents of ledger.md>", round,
+          repo: "<abs repo root>", auditBranch: "<abs path of .claude/commands/audit-branch.md, only if the repo has it>" } })
+```
+
+`mode` is `deep` on round 1 and `shallow` after. If a round was cut off, relaunch it with the same args plus `resumeFromRunId`. Then:
+- `fix`: fix it, with a mutation-checked test when it is a behaviour bug (revert the fix with a targeted edit, confirm the test fails, restore); commit; add a `fixed` ledger line. `<claim>` is the finding's `title` verbatim.
+- `dismiss`: add a `dismissed` ledger line with the reason.
+- `escalate`: queue it per **Asking the user**.
+- `not_converging`: queue it as "not converging" with both attempts; do not fix it a third time.
+- `missing_reviewers`: rerun that reviewer once; if it fails again, note it in the report.
+
+Run the tests and lint for the touched files after each round's fixes. **Stop rules** apply.
+
+## Step 2: PR
+
+Push (fix what pre-push hooks report; never `--no-verify`). If the branch has an open PR, reuse it. Otherwise open one with `gh pr create` per the repo's PR rules, as a **draft** when `questions.md` has open questions, listed under "Open decisions". The body opens with a short summary.
+
+## Step 3: CI and bot loop
+
+Run the `gauntlet:pr-review-wait` skill, up to 5 rounds, stopping after a round with no new valid findings. A bot that posts a trial, quota or review-limit notice will not review: stop waiting on it and note it. Bot fixes and dismissals go in `ledger.md` too, so a bot re-raising a dismissed finding gets a reply quoting the earlier reason.
+
+## Step 4: Finish
+
+**Called by /ship:** return to it; /ship writes the report.
+
+**Otherwise:** report in chat per **Report rules**, in plain words: what was fixed, what was dismissed and why, open questions, CI and bot state, and any loop that hit the 5-round cap. Then send a PushNotification: "<branch>: PR #<n> reviewed — <N> fixed, <M> questions".
