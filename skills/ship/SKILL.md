@@ -50,6 +50,8 @@ Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
           evidenceDir: "<abs state folder>/evidence", repo: "<abs repo root>" } })
 ```
 
+Check the proof first: run `test -s` on every `evidence` path and every `videos` path the round returned. A missing or empty file turns that item into a fail (no proof), and a missing video counts like an entry in `missing_videos`; both go into the next round. Never accept a pass whose file you have not checked.
+
 For each `confirmed_bugs` entry: write a failing test, fix, mutation-check, commit. Log `rejected_bugs` in `decisions.md` with the skeptic's reason. A `blocked` entry (for example a sign-in only a person can do) is an escalation. Run the next round on the failed items plus a fresh adversarial pass. **Stop rules** apply.
 
 ## Step 3: Review, PR, CI and bots
@@ -65,7 +67,7 @@ Run one QA round with `final: true` (walkthrough video per surface with a UI) an
 Ping "ready to merge" only when all of these hold; otherwise escalate what is missing:
 - `${CLAUDE_PLUGIN_ROOT}/skills/pr-review-wait/scripts/ready_block.sh` exits 0 (CI green, every bot thread answered).
 - Every fixed bug has a mutation-checked test.
-- Every Acceptance item passed live in the last QA round, with evidence.
-- Each tested surface with a UI has one walkthrough video.
+- Every Acceptance item passed live in the last QA round, with an evidence file that `test -s` confirms. Items on a UI surface (`[desktop]`, `[ios]`, `[web]`) passed on a screenshot or video, never a log alone.
+- Each tested surface with a UI has one walkthrough video that `test -s` confirms, and `missing_videos` was empty in the final round.
 
-Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section (item → evidence path, videos), mark the PR ready if it was a draft, and send a PushNotification: "<feature>: PR #<n> ready to merge". If the session runs in a worktree you entered, exit it with `action: "keep"`.
+Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section: one line per Acceptance item with its result, what its file shows (the `shows` text), and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, and send a PushNotification: "<feature>: PR #<n> ready to merge". If the session runs in a worktree you entered, exit it with `action: "keep"`.

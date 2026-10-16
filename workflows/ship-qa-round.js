@@ -23,9 +23,10 @@ const REPORT = {
           item: { type: 'string' },
           result: { type: 'string', enum: ['pass', 'fail', 'skipped'] },
           evidence: { type: 'string' },
+          shows: { type: 'string' },
           repro: { type: 'string' },
         },
-        required: ['item', 'result', 'evidence'],
+        required: ['item', 'result', 'evidence', 'shows'],
       },
     },
   },
@@ -42,6 +43,14 @@ const SKEPTIC = {
   required: ['reproduced', 'notes'],
 }
 
+const UI_SURFACES = ['desktop', 'ios', 'web']
+const VISUAL = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i
+// A UI item passes only on a screenshot or video; a log alone is downgraded here, not left to the tester.
+const enforceVisual = (surface, items) =>
+  UI_SURFACES.includes(surface)
+    ? items.map(i => (i.result === 'pass' && !VISUAL.test(i.evidence.trim()) ? { ...i, result: 'skipped', shows: `no screenshot (evidence was ${i.evidence}); ${i.shows}` } : i))
+    : items
+
 const results = await pipeline(
   surfaces,
   s =>
@@ -55,13 +64,15 @@ ${s.items.length ? s.items.map(i => `- ${i}`).join('\n') : '- (none tagged; test
 How to test: use the repo's own run and test instructions (CLAUDE.md, AGENTS.md, README). If a listed skill drives this kind of surface, use it. Otherwise drive web UIs with the browser tools, iOS with the simulator tools, and CLIs and APIs directly.
 Also try edge inputs, sign-out or session expiry mid-flow, offline and timeouts, and concurrency where the change has any.
 
-For each item record pass, fail or skipped, with evidence: a screenshot or log path saved under ${evidenceDir}/round-${round}/${s.surface}/. For a fail, write exact repro steps.
+For each item record pass, fail or skipped, with evidence: one file path saved under ${evidenceDir}/round-${round}/${s.surface}/, and in shows one sentence on what that file shows a reader. For a fail, write exact repro steps.
+${UI_SURFACES.includes(s.surface) ? 'This surface has a UI: evidence must be a screenshot (.png/.jpg) or video. A pass backed only by a log is counted as skipped.' : 'Evidence is a log or command-output file.'}
 ${final ? `Final pass: if the surface has a UI, also record ONE walkthrough video covering every item in order, saved under that folder, and return its path as video.` : ''}
 If a precondition needs a human (for example a sign-in only a person can do), stop and set blocked to what is needed. Never ask the user directly.`,
       { phase: 'Test', label: `qa ${s.surface}`, schema: REPORT },
     ),
   (report, s) => {
     if (!report) return { surface: s.surface, report: null, bugs: [] }
+    report = { ...report, items: enforceVisual(s.surface, report.items) }
     const fails = report.items.filter(i => i.result === 'fail')
     return parallel(
       fails.map(f => () =>
@@ -88,4 +99,5 @@ return {
   rejected_bugs: done.flatMap(r => r.bugs.filter(b => !b.reproduced).map(b => ({ surface: r.surface, ...b }))),
   items: done.flatMap(r => (r.report ? r.report.items.map(i => ({ surface: r.surface, ...i })) : [])),
   videos: done.filter(r => r.report && r.report.video).map(r => ({ surface: r.surface, path: r.report.video })),
+  missing_videos: final ? done.filter(r => r.report && UI_SURFACES.includes(r.surface) && !r.report.video).map(r => r.surface) : [],
 }
