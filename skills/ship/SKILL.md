@@ -11,11 +11,11 @@ Carry one spec from approved to merge-ready without the user watching. The user 
 
 Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
-Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:ship-qa`, `gauntlet:ship-review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail` and `mattpocock-skills`, which the plugin declares; if one is missing, stop and say which.
+Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail` and `mattpocock-skills`, which the plugin declares; if one is missing, stop and say which.
 
 ## Step 0: Gate and state
 
-1. **Text instead of a spec path:** if the argument is not an existing file, decide from its wording what it is. It is a bug when it describes existing behaviour that is wrong: an error, a crash, a wrong result, or "X happens instead of Y". If it asks for something new or changed on purpose, it is a feature: **stop** and say to run `/gauntlet:ship-grill` first to settle its design. If it is unclear, ask once. For a bug, read the code it points at, then write `.specs/<slug>.md` yourself with `## Bug` (repro steps, expected vs actual), `## Decisions` (only what the report states), `## Acceptance` (the repro, tagged with its surface, plus any check the report implies) and `## Out of scope`. Show it in one AskUserQuestion (approve / edit / "not a bug") while the user is still at the keyboard, then continue with that file as the spec.
+1. **Text instead of a spec path:** if the argument is not an existing file, decide from its wording what it is. It is a bug when it describes existing behaviour that is wrong: an error, a crash, a wrong result, or "X happens instead of Y". If it asks for something new or changed on purpose, it is a feature: **stop** and say to run `/gauntlet:grill` first to settle its design. If it is unclear, ask once. For a bug, read the code it points at, then write `.specs/<slug>.md` yourself with `## Bug` (repro steps, expected vs actual), `## Decisions` (only what the report states), `## Acceptance` (the repro, tagged with its surface, plus any check the report implies) and `## Out of scope`. Show it in one AskUserQuestion (approve / edit / "not a bug") while the user is still at the keyboard, then continue with that file as the spec.
 2. Read the spec. It must have `## Decisions`, `## Acceptance` and `## Out of scope`, and every Acceptance item must start with a surface tag in brackets naming where to test it, e.g. `[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`. If a spec file you were given is missing any of these, **stop** and name what is missing; do not fill gaps in a spec the user wrote.
 3. Branch per **Branch** in the shared rules, from a fresh `origin/main`. Outside a Conductor workspace or other worktree, never create or switch a branch in the checkout you started in: other sessions may be working there. First run the sweep, then enter a worktree, both per **Worktree tripwire** (steps 1–5).
 4. Create the state folder `$(git rev-parse --git-dir)/ship/<slug>/`. It lives inside git's own folder, so it is never committed and needs no gitignore entry:
@@ -27,7 +27,7 @@ Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflo
 
 ## Step 1: Implement
 
-**Bug mode.** If the spec has a `## Bug` section (written by you from a bug description, or by `/gauntlet:ship-grill`) (repro steps, expected vs actual), do this first:
+**Bug mode.** If the spec has a `## Bug` section (written by you from a bug description, or by `/gauntlet:grill`) (repro steps, expected vs actual), do this first:
 1. Reproduce the bug live on its surface and save the evidence under `<evidence folder>/before/`. If it will not reproduce, stop and ask with what you tried; never fix a bug you could not see.
 2. Find the root cause and log it in `decisions.md`. If the right fix is a design choice (two reasonable behaviours, or a change to a contract), escalate it.
 3. Write a test that fails because of the bug, and commit it with the fix. The fix goes at the root cause, not where the symptom shows.
@@ -40,21 +40,21 @@ At a fork the spec's Decisions answer, follow the spec. At a fork they do not an
 
 ## Step 2: QA loop
 
-Run the `gauntlet:ship-qa` skill with args `--state <abs state folder> <spec path>`. It tests every Acceptance item live, fixes confirmed bugs with mutation-checked tests, checks the proof files, and writes `qa.md` in the state folder. Escalations it queues go in this run's `questions.md`. When it returns, continue here.
+Run the `gauntlet:e2e` skill with args `--state <abs state folder> <spec path>`. It tests every Acceptance item live, fixes confirmed bugs with mutation-checked tests, checks the proof files, and writes `qa.md` in the state folder. Escalations it queues go in this run's `questions.md`. When it returns, continue here.
 
 ## Step 3: Review, PR, CI and bots
 
-Run the `gauntlet:ship-review` skill with args `--state <abs state folder> <spec path>`. It runs the local review loop, pushes and opens the PR, then runs the CI and bot loop, using this run's `ledger.md`, `decisions.md` and `questions.md`. When it returns, continue here.
+Run the `gauntlet:review` skill with args `--state <abs state folder> <spec path>`. It runs the local review loop, pushes and opens the PR, then runs the CI and bot loop, using this run's `ledger.md`, `decisions.md` and `questions.md`. When it returns, continue here.
 
 ## Step 4: Final pass
 
-Run `gauntlet:ship-qa` with args `--state <abs state folder> --final <spec path>` (walkthrough video per surface with a UI) and one `ship-local-review-round` with `mode: "deep"` and no `since`, so it reviews the whole branch (args as in `ship-review`; arm a watchdog). If either finds something, fix it, push, and run **one** more `gauntlet:pr-review-wait` round, then stop. If the final pass finds something a second time, escalate it as "not converging" instead of restarting.
+Run `gauntlet:e2e` with args `--state <abs state folder> --final <spec path>` (walkthrough video per surface with a UI) and one `ship-local-review-round` with `mode: "deep"` and no `since`, so it reviews the whole branch (args as in `review`; arm a watchdog). If either finds something, fix it, push, and run **one** more `gauntlet:pr-review-wait` round, then stop. If the final pass finds something a second time, escalate it as "not converging" instead of restarting.
 
 ## Step 5: Done
 
 Ping "ready to merge" only when all of these hold; otherwise escalate what is missing:
 - `${CLAUDE_PLUGIN_ROOT}/skills/pr-review-wait/scripts/ready_block.sh` exits 0 (CI green, every bot thread answered).
 - Every fixed bug has a mutation-checked test.
-- The final `gauntlet:ship-qa` run returned done: every Acceptance item passed live with checked proof, and each UI surface has a walkthrough video (`qa.md`).
+- The final `gauntlet:e2e` run returned done: every Acceptance item passed live with checked proof, and each UI surface has a walkthrough video (`qa.md`).
 
 Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section built from `qa.md`: one line per Acceptance item with its result, what its file shows, and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, and send a PushNotification: "<feature>: PR #<n> ready to merge". If the session runs in a worktree you entered, delete its `.build-output/` folder, then exit it with `action: "keep"`; the next run's sweep removes it once the PR is merged.

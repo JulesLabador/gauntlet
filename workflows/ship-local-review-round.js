@@ -1,6 +1,6 @@
 export const meta = {
   name: 'ship-local-review-round',
-  description: 'One /ship-review local round: crossexam (deep rounds only) + ponytail-review + mattpocock code-review (+ audit-branch when the repo has it), deduped against the ledger, verified and sorted',
+  description: 'One /review local round: crossexam (deep rounds only) + ponytail-review + mattpocock code-review (+ audit-branch when the repo has it), deduped against the ledger, verified and sorted',
   phases: [
     { title: 'Review', detail: 'the reviewers on the branch vs origin/main, or only the commits since `since`' },
     { title: 'Triage', detail: 'dedupe and drop ledger matches' },

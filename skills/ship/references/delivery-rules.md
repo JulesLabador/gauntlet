@@ -1,6 +1,6 @@
 # Delivery rules
 
-Used by the `ship`, `ship-qa` and `ship-review` skills.
+Used by the `ship`, `e2e` and `review` skills.
 
 ## Worktree tripwire
 

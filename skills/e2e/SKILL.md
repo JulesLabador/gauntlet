@@ -1,10 +1,10 @@
 ---
-name: ship-qa
-description: Prove a branch works live — test every Acceptance item of a spec on its real surface (API, CLI, web, desktop, iOS), have a skeptic re-run each reported bug, fix the confirmed ones with mutation-checked tests, and loop (up to 5 rounds) until every item passes with checked proof — screenshots or video for UI items, one walkthrough video per UI surface on the final round. Use when the user types /ship-qa, or says "QA this branch", "prove it works", "validate this against the spec", "e2e test this and fix what breaks", or similar. /ship runs it for its QA steps.
+name: e2e
+description: Prove a branch works live — test every Acceptance item of a spec on its real surface (API, CLI, web, desktop, iOS), have a skeptic re-run each reported bug, fix the confirmed ones with mutation-checked tests, and loop (up to 5 rounds) until every item passes with checked proof — screenshots or video for UI items, one walkthrough video per UI surface on the final round. Use when the user types /e2e, or says "QA this branch", "prove it works", "validate this against the spec", "e2e test this and fix what breaks", or similar. /ship runs it for its QA steps.
 argument-hint: "[--state <folder>] [--final] [spec path]"
 ---
 
-# ship-qa
+# e2e
 
 Prove, live and with files a reader can open, that the branch does what its spec's Acceptance items say. Fixing a confirmed bug never needs the user's approval.
 

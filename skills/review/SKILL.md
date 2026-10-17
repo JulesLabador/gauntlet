@@ -1,10 +1,10 @@
 ---
-name: ship-review
-description: Take a branch whose code is already written to a reviewed PR — commit what is uncommitted, run a local multi-reviewer review loop that fixes verified bugs (up to 5 rounds), open or reuse the PR, then run the CI and review-bot loop (up to 5 rounds) — asking the user only about design decisions, batched through the question tool. Use when the user types /ship-review, or says "review and ship this", "open a PR and get it through review", "review this branch and fix what you find", "loop the reviews until clean", or similar. /ship runs it for its review steps.
+name: review
+description: Take a branch whose code is already written to a reviewed PR — commit what is uncommitted, run a local multi-reviewer review loop that fixes verified bugs (up to 5 rounds), open or reuse the PR, then run the CI and review-bot loop (up to 5 rounds) — asking the user only about design decisions, batched through the question tool. Use when the user types /review, or says "review and ship this", "open a PR and get it through review", "review this branch and fix what you find", "loop the reviews until clean", or similar. /ship runs it for its review steps.
 argument-hint: "[--state <folder>] [spec path | what the branch should do]"
 ---
 
-# ship-review
+# review
 
 Carry a written branch through review to an open PR with CI and the bots answered. The user is asked only about design decisions. Fixing a verified bug never needs their approval.
 

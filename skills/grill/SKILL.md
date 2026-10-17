@@ -1,5 +1,5 @@
 ---
-name: ship-grill
+name: grill
 description: Grill a plan with Matt Pocock's grilling skill, then write the .specs/<feature>.md that /gauntlet:ship requires.
 disable-model-invocation: true
 ---
