@@ -2,7 +2,7 @@
 name: verifier
 description: Checks one code-review finding against the code and sorts it into fix, dismiss, or escalate. Used by the gauntlet review workflow; never fixes anything.
 disallowedTools: Edit, Write, NotebookEdit
-model: inherit
+model: sonnet
 effort: high
 ---
 

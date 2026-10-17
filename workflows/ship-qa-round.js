@@ -68,7 +68,7 @@ For each item record pass, fail or skipped, with evidence: one file path saved u
 ${UI_SURFACES.includes(s.surface) ? 'This surface has a UI: evidence must be a screenshot (.png/.jpg) or video. A pass backed only by a log is counted as skipped.' : 'Evidence is a log or command-output file.'}
 ${final ? `Final pass: if the surface has a UI, also record ONE walkthrough video covering every item in order, saved under that folder, and return its path as video.` : ''}
 If a precondition needs a human (for example a sign-in only a person can do), stop and set blocked to what is needed. Never ask the user directly.`,
-      { phase: 'Test', label: `qa ${s.surface}`, schema: REPORT },
+      { phase: 'Test', label: `qa ${s.surface}`, schema: REPORT, model: 'sonnet' },
     ),
   (report, s) => {
     if (!report) return { surface: s.surface, report: null, bugs: [] }

@@ -8,7 +8,7 @@ argument-hint: "[--state <folder>] [--final] [spec path]"
 
 Prove, live and with files a reader can open, that the branch does what its spec's Acceptance items say. Fixing a confirmed bug never needs the user's approval.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Commit discipline, Fix or escalate, Stop rules, Asking the user).
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Commit discipline, Watchdog on every Workflow run, Fix or escalate, Stop rules, Asking the user).
 
 Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js` and its `gauntlet:skeptic` agent.
 
@@ -26,7 +26,7 @@ Surfaces = the tags on Acceptance items, plus every app or package the diff touc
 
 ## Step 2: QA loop
 
-Each round is one Workflow run. Record its `runId` in `state.md`; if a round is cut off, relaunch it with the same args plus `resumeFromRunId`.
+Each round is one Workflow run, with a watchdog armed in the same turn. Record its `runId` in `state.md`; if a round is cut off, relaunch it with the same args plus `resumeFromRunId`.
 
 ```
 Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",

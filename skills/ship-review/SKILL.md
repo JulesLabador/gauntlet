@@ -8,7 +8,7 @@ argument-hint: "[--state <folder>] [spec path | what the branch should do]"
 
 Carry a written branch through review to an open PR with CI and the bots answered. The user is asked only about design decisions. Fixing a verified bug never needs their approval.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Report rules, Fix or escalate, Stop rules, Asking the user).
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
 Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js`, the skills `gauntlet:crossexam` and `gauntlet:pr-review-wait`, and the plugins `ponytail` and `mattpocock-skills`. If one is missing, stop and say which.
 
@@ -17,7 +17,7 @@ Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/
 **Called by /ship** (`--state <folder>` given): the branch, commits, spec and state folder already exist. Use them and go to Step 1.
 
 **Otherwise:**
-1. **Branch.** On the default branch, create one per **Branch** in the shared rules (`git switch -c` carries uncommitted work along).
+1. **Branch.** On the default branch, create one per **Branch** in the shared rules. In a Conductor workspace or other worktree, `git switch -c` (it carries uncommitted work along). Otherwise never switch the checkout you started in, since other sessions may be working there: if it has uncommitted changes, ask in one AskUserQuestion which files belong to this delivery; then run the sweep and enter a worktree per **Worktree tripwire**, and copy those files in from the main checkout. The main checkout's copies stay as they are.
 2. **Commit.** Commit every uncommitted change in `git status --porcelain`, staged by explicit path (never `git add -A` / `commit -a`), split per **Commit discipline**.
 3. **Spec.** Use, in order: the argument if it is a file; a `.specs/*.md` file the branch adds or changes (`git diff --name-only origin/main...HEAD -- .specs`); otherwise the argument text plus the branch's commit messages (`git log origin/main..HEAD --format='%s%n%b'`). Pass the path or that text as `spec`.
 4. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix), with `state.md` (step, round, `runId` of the workflow round in flight), `ledger.md`, `decisions.md`, `questions.md`. Same formats as /ship. If it already exists, resume from `state.md`.
@@ -30,17 +30,18 @@ Each round is one Workflow run:
 Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js",
   args: { deepScript: "${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js",
           mode: "deep" | "shallow", spec, ledger: "<contents of ledger.md>", round,
-          repo: "<abs repo root>", auditBranch: "<abs path of .claude/commands/audit-branch.md, only if the repo has it>" } })
+          repo: "<abs repo root>", auditBranch: "<abs path of .claude/commands/audit-branch.md, only if the repo has it>",
+          since: "<HEAD sha the previous round started from; omit on round 1>" } })
 ```
 
-`mode` is `deep` on round 1 and `shallow` after. If a round was cut off, relaunch it with the same args plus `resumeFromRunId`. Then:
+`mode` is `deep` on round 1 and `shallow` after; a shallow round skips crossexam and the other reviewers see only the commits since `since`. Record each round's starting `git rev-parse HEAD` in `state.md` before launching it, so the next round can pass it as `since`. Arm a watchdog on every round. If a round was cut off, relaunch it with the same args plus `resumeFromRunId`. Then:
 - `fix`: fix it, with a mutation-checked test when it is a behaviour bug (revert the fix with a targeted edit, confirm the test fails, restore); commit; add a `fixed` ledger line. `<claim>` is the finding's `title` verbatim.
 - `dismiss`: add a `dismissed` ledger line with the reason.
 - `escalate`: queue it per **Asking the user**.
 - `not_converging`: queue it as "not converging" with both attempts; do not fix it a third time.
 - `missing_reviewers`: rerun that reviewer once; if it fails again, note it in the report.
 
-Run the tests and lint for the touched files after each round's fixes. **Stop rules** apply.
+Run the tests and lint for the touched files after each round's fixes. **Stop rules** apply. Round 1 reviewed the whole branch, so later rounds only need to review the fixes made since.
 
 ## Step 2: PR
 

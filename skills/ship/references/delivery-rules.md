@@ -1,6 +1,6 @@
 # Delivery rules
 
-Used by the `ship` and `ship-review` skills.
+Used by the `ship`, `ship-qa` and `ship-review` skills.
 
 ## Worktree tripwire
 
@@ -26,6 +26,12 @@ Worktree mode exists so the user can run several deliveries at once, one per win
    git -C "$MAIN_ROOT" status --porcelain | diff - "$SCRATCHPAD/main_baseline.txt"
    ```
    If the diff is non-empty, a change leaked into the main area. **Stop the whole run immediately.** Do not commit, do not continue. Report which files leaked and that the run was halted. Recovering silently is not allowed; the halt is the safety guarantee.
+
+5. **Keep the worktree cheap on disk.** The checkout itself is small; build output is what fills a disk, because tools like Xcode give every folder path its own build cache (about 1 GB each).
+   - Before creating the worktree, make sure `.claude/worktrees/` is ignored: if `git check-ignore -q .claude/worktrees` fails, append `.claude/worktrees/` to `$(git rev-parse --git-common-dir)/info/exclude`.
+   - Point every build's output inside the worktree, at `$WORKTREE_ROOT/.build-output/`: `xcodebuild -derivedDataPath "$WORKTREE_ROOT/.build-output/DerivedData"`, and the same folder as the XcodeBuildMCP `derivedDataPath` session default. Never build into the shared default cache.
+   - When the run ends (ready to merge, or stopped), delete `$WORKTREE_ROOT/.build-output/`. Keep the checkout: a later bot round may still need it.
+   - **Sweep at the start of every run**, from the main checkout: for each worktree under `.claude/worktrees/` whose branch's PR is merged (`gh pr view <branch> --json state --jq .state` is `MERGED`) and whose `git status --porcelain` is empty, run `git worktree remove <path>` and `git branch -D <branch>`. Never remove a worktree with uncommitted changes or an open PR; list those in the report instead.
 
 ## Branch
 
@@ -57,6 +63,17 @@ The report is a list of every judgement call made, from the first choice of how 
 4. **What it affects going forward**: if this constrains or shapes future work (a new data model, a public API, a migration, a pattern others will copy), say so. If it affects nothing later, say "no downstream impact" so the reader knows it was considered.
 
 Group the report into: **Approach** (the top-level how), **Decisions during implementation**, **Responses to reviews**. End with a short **Open questions / follow-ups** list if any remain. If a decision had real pros and cons on both sides, name the cons you accepted, not just the upside.
+
+## Watchdog on every Workflow run
+
+A background agent that waits on a permission prompt or a hung page never returns, and nothing else notices. So every Workflow run gets a watchdog, armed in the same turn as the launch: a background Bash that exits once the run's transcript folder (printed by the launch) has gone 20 minutes with no file change.
+
+```
+d="<transcript dir>"; while [ -n "$(find "$d" -type f -mmin -20 | head -1)" ]; do sleep 60; done; echo "stalled: no activity in 20 min"
+```
+
+- The run finishes first: stop the watchdog.
+- The watchdog fires first: stop the run (TaskStop), restore any shared data its agents changed (check it with a read), then relaunch with the same `scriptPath` and args plus `resumeFromRunId`, so finished agents return from cache, and arm a fresh watchdog. A second stall in the same round escalates as "blocked" with what the stalled agent was doing.
 
 ## Fix or escalate
 

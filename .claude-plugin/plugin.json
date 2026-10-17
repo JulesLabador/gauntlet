@@ -1,6 +1,6 @@
 {
   "name": "gauntlet",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Spec to merge-ready PR: implement, adversarial QA, multi-reviewer review, CI and review-bot loop.",
   "author": { "name": "Jules Labador" },
   "dependencies": ["ponytail@ponytail", "mattpocock-skills@claude-plugins-official"]

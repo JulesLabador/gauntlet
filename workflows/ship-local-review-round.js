@@ -1,16 +1,22 @@
 export const meta = {
   name: 'ship-local-review-round',
-  description: 'One /ship-review local round: crossexam + ponytail-review + mattpocock code-review (+ audit-branch when the repo has it), deduped against the ledger, verified and sorted',
+  description: 'One /ship-review local round: crossexam (deep rounds only) + ponytail-review + mattpocock code-review (+ audit-branch when the repo has it), deduped against the ledger, verified and sorted',
   phases: [
-    { title: 'Review', detail: 'three or four reviewers on the full branch vs origin/main' },
+    { title: 'Review', detail: 'the reviewers on the branch vs origin/main, or only the commits since `since`' },
     { title: 'Triage', detail: 'dedupe and drop ledger matches' },
     { title: 'Verify', detail: 'check each finding against the code and sort it' },
   ],
 }
 
-// args: { deepScript, mode, spec, ledger, round, repo, auditBranch? }
+// args: { deepScript, mode, spec, ledger, round, repo, auditBranch?, since? }
 // spec: a spec file path, or text saying what the branch should do. auditBranch: abs path to the repo's audit-branch.md.
-const { deepScript, mode, spec, ledger, round, repo, auditBranch } = args
+// since: the HEAD sha the previous round started from; when set, reviewers see only the commits after it.
+// mode "shallow" skips crossexam; the other reviewers still run.
+const { deepScript, mode, spec, ledger, round, repo, auditBranch, since } = args
+const range = since ? `${since}...HEAD` : 'origin/main...HEAD'
+const scope = since
+  ? `the commits since ${since} (\`git diff ${since}...HEAD\`); earlier commits were reviewed in previous rounds`
+  : 'the branch against origin/main'
 
 const FINDINGS = {
   type: 'object',
@@ -48,20 +54,20 @@ const VERDICT = {
 }
 
 const reviewerPrompt = (skill, extra) =>
-  `Invoke the Skill tool with skill "${skill}" ${extra}. Review the branch in ${repo} against origin/main (run \`git fetch origin\` first). ` +
+  `Invoke the Skill tool with skill "${skill}" ${extra}. In ${repo}, review ${scope} (run \`git fetch origin\` first). ` +
   `Never ask the user anything; if the skill would ask, use the values given here. Return the skill's full report text.`
 
 phase('Review')
 const [deep, ponytail, matt, audit] = await parallel([
-  () => workflow({ scriptPath: deepScript }, { target: 'origin/main...HEAD', mode, repo }),
-  () => agent(reviewerPrompt('ponytail:ponytail-review', 'with args "the branch vs origin/main"'), { label: 'ponytail-review' }),
-  () => agent(reviewerPrompt('mattpocock-skills:code-review', `with args "since origin/main; spec: ${spec}"`), { label: 'mattpocock code-review' }),
+  () => (mode === 'shallow' ? Promise.resolve(null) : workflow({ scriptPath: deepScript }, { target: range, mode, repo })),
+  () => agent(reviewerPrompt('ponytail:ponytail-review', `with args "${since ? `commits since ${since}` : 'the branch vs origin/main'}"`), { label: 'ponytail-review', model: 'sonnet' }),
+  () => agent(reviewerPrompt('mattpocock-skills:code-review', `with args "since ${since || 'origin/main'}; spec: ${spec}"`), { label: 'mattpocock code-review', model: 'sonnet' }),
   ...(auditBranch ? [() => agent(
-    `Read ${auditBranch} and follow it to audit the branch in ${repo} against origin/main (run \`git fetch origin\` first). ` +
+    `Read ${auditBranch} and follow it to audit ${scope} in ${repo} (run \`git fetch origin\` first). ` +
     `Never ask the user anything: list each open question in the report as a finding instead. Do not edit, commit, push or post. Return the full report text.`,
-    { label: 'audit-branch' })] : []),
+    { label: 'audit-branch', model: 'sonnet' })] : []),
 ])
-const missing = [['crossexam', deep], ['ponytail-review', ponytail], ['mattpocock code-review', matt], ...(auditBranch ? [['audit-branch', audit]] : [])]
+const missing = [...(mode === 'shallow' ? [] : [['crossexam', deep]]), ['ponytail-review', ponytail], ['mattpocock code-review', matt], ...(auditBranch ? [['audit-branch', audit]] : [])]
   .filter(([, r]) => !r).map(([n]) => n)
 if (missing.length) log(`reviewers that returned nothing: ${missing.join(', ')}`)
 
@@ -80,7 +86,7 @@ ${ledger || '(empty)'}
 </ledger>
 
 <crossexam>
-${deep ? JSON.stringify(deep.findings || [], null, 1) : '(did not run)'}
+${deep ? JSON.stringify(deep.findings || [], null, 1) : mode === 'shallow' ? '(skipped in shallow rounds)' : '(did not run)'}
 </crossexam>
 
 <ponytail_review>
@@ -91,7 +97,7 @@ ${ponytail || '(did not run)'}
 ${matt || '(did not run)'}
 </mattpocock_code_review>
 ${auditBranch ? `\n<audit_branch>\n${audit || '(did not run)'}\n</audit_branch>` : ''}`,
-  { phase: 'Triage', schema: FINDINGS, effort: 'medium' },
+  { phase: 'Triage', schema: FINDINGS, effort: 'medium', model: 'sonnet' },
 )
 // Ledger lines are `<round> | <fixed|dismissed> | <file>:<line> | <claim> | <reason>`; claim is the finding title verbatim.
 const ledgerKey = (file, title) => `${file.trim()}|${title.trim().toLowerCase()}`

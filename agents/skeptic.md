@@ -2,7 +2,7 @@
 name: skeptic
 description: Tries to disprove one reported bug by re-running its repro from a clean state and reading the code. Used by the gauntlet QA workflow; never fixes anything.
 disallowedTools: Edit, Write, NotebookEdit
-model: inherit
+model: sonnet
 effort: high
 ---
 

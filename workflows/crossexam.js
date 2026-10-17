@@ -647,7 +647,7 @@ Scoring rubric:
 The bar is proof, not plausibility: if you cannot confirm from the code that the issue is real AND introduced by this diff, score below 0.6.
 
 Return ONLY {"score": <float>, "reason": "<one sentence>"} via structured output.`,
-    { phase: 'Validate', label: `${labelPrefix}:${f.file.split('/').pop()}`, model: 'claude-haiku-4-5-20251001', schema: VERDICT_SCHEMA }
+    { phase: 'Validate', label: `${labelPrefix}:${f.file.split('/').pop()}`, model: 'haiku', schema: VERDICT_SCHEMA }
   ).then(v => ({ ...f, confidence: v ? v.score : 0, validator_reason: v ? v.reason : 'no verdict' }))
 }
 
