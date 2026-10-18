@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Carry one spec from approved to merge-ready without the user watching. The user is pinged for two things only: a decision the spec does not settle, and "ready to merge". Merging is theirs.
 
-Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
+Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
 Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail` and `mattpocock-skills`, which the plugin declares; if one is missing, stop and say which.
 
@@ -55,6 +55,7 @@ Run `gauntlet:e2e` with args `--state <abs state folder> --final <spec path>` (w
 Ping "ready to merge" only when all of these hold; otherwise escalate what is missing:
 - `${CLAUDE_PLUGIN_ROOT}/skills/pr-review-wait/scripts/ready_block.sh` exits 0 (CI green, every bot thread answered).
 - Every fixed bug has a mutation-checked test.
+- `processes.md` has no line still marked `running`, and the **Cleanup** check finds nothing this run left behind.
 - The final `gauntlet:e2e` run returned done: every Acceptance item passed live with checked proof, and each UI surface has a walkthrough video (`qa.md`).
 
 Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section built from `qa.md`: one line per Acceptance item with its result, what its file shows, and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, and send a PushNotification: "<feature>: PR #<n> ready to merge". If the session runs in a worktree you entered, delete its `.build-output/` folder, then exit it with `action: "keep"`; the next run's sweep removes it once the PR is merged.

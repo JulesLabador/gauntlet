@@ -8,7 +8,7 @@ argument-hint: "[--state <folder>] [spec path | what the branch should do]"
 
 Carry a written branch through review to an open PR with CI and the bots answered. The user is asked only about design decisions. Fixing a verified bug never needs their approval.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
 Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js`, the skills `gauntlet:crossexam` and `gauntlet:pr-review-wait`, and the plugins `ponytail` and `mattpocock-skills`. If one is missing, stop and say which.
 
@@ -52,6 +52,8 @@ Push (fix what pre-push hooks report; never `--no-verify`). If the branch has an
 Run the `gauntlet:pr-review-wait` skill, up to 5 rounds, stopping after a round with no new valid findings. A bot that posts a trial, quota or review-limit notice will not review: stop waiting on it and note it. Bot fixes and dismissals go in `ledger.md` too, so a bot re-raising a dismissed finding gets a reply quoting the earlier reason.
 
 ## Step 4: Finish
+
+First run the **Cleanup** stop and check for anything this skill started (test runs, simulators, servers).
 
 **Called by /ship:** return to it; /ship writes the report.
 

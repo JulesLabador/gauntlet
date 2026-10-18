@@ -15,6 +15,8 @@ const REPORT = {
   properties: {
     blocked: { type: 'string' },
     video: { type: 'string' },
+    started: { type: 'array', items: { type: 'string' } },
+    left_running: { type: 'array', items: { type: 'string' } },
     items: {
       type: 'array',
       items: {
@@ -37,11 +39,16 @@ const SKEPTIC = {
   type: 'object',
   properties: {
     reproduced: { type: 'boolean' },
+    started: { type: 'array', items: { type: 'string' } },
+    left_running: { type: 'array', items: { type: 'string' } },
     root_cause: { type: 'string' },
     notes: { type: 'string' },
   },
   required: ['reproduced', 'notes'],
 }
+
+// The user's machine is short on RAM and disk; every agent shuts down what it launched before returning.
+const CLEANUP = `Clean up before you return: terminate the app and shut down every simulator you booted (xcrun simctl terminate / shutdown), stop every server, watcher, recording and background task you started, close every browser tab you opened, and stop any local stack you started (supabase stop, docker compose down). Never stop anything that was running before you started; other sessions share this machine. Return each thing you started in started ("<kind> | <id>", e.g. "simulator | <UDID>", "server | pid 1234 port 5173"), and anything you could not stop in left_running.`
 
 const UI_SURFACES = ['desktop', 'ios', 'web']
 const VISUAL = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i
@@ -67,6 +74,7 @@ Also try edge inputs, sign-out or session expiry mid-flow, offline and timeouts,
 For each item record pass, fail or skipped, with evidence: one file path saved under ${evidenceDir}/round-${round}/${s.surface}/, and in shows one sentence on what that file shows a reader. For a fail, write exact repro steps.
 ${UI_SURFACES.includes(s.surface) ? 'This surface has a UI: evidence must be a screenshot (.png/.jpg) or video. A pass backed only by a log is counted as skipped.' : 'Evidence is a log or command-output file.'}
 ${final ? `Final pass: if the surface has a UI, also record ONE walkthrough video covering every item in order, saved under that folder, and return its path as video.` : ''}
+${CLEANUP}
 If a precondition needs a human (for example a sign-in only a person can do), stop and set blocked to what is needed. Never ask the user directly.`,
       { phase: 'Test', label: `qa ${s.surface}`, schema: REPORT, model: 'sonnet' },
     ),
@@ -81,7 +89,9 @@ If a precondition needs a human (for example a sign-in only a person can do), st
 
 Item: ${f.item}
 Repro: ${f.repro || '(none given)'}
-Evidence: ${f.evidence}`,
+Evidence: ${f.evidence}
+
+${CLEANUP}`,
           { phase: 'Skeptic', label: `skeptic ${s.surface}`, schema: SKEPTIC, agentType: 'gauntlet:skeptic' },
         ).then(v => ({ ...f, ...(v || { reproduced: false, notes: 'skeptic did not return' }) })),
       ),
@@ -94,6 +104,8 @@ return {
   round,
   final: !!final,
   blocked: done.filter(r => r.report && r.report.blocked).map(r => ({ surface: r.surface, need: r.report.blocked })),
+  started: done.flatMap(r => [...((r.report && r.report.started) || []), ...r.bugs.flatMap(b => b.started || [])].map(x => `${r.surface} | ${x}`)),
+  left_running: done.flatMap(r => [...((r.report && r.report.left_running) || []), ...r.bugs.flatMap(b => b.left_running || [])].map(x => `${r.surface} | ${x}`)),
   untested: surfaces.filter(s => !done.find(r => r.surface === s.surface && r.report)).map(s => s.surface),
   confirmed_bugs: done.flatMap(r => r.bugs.filter(b => b.reproduced).map(b => ({ surface: r.surface, ...b }))),
   rejected_bugs: done.flatMap(r => r.bugs.filter(b => !b.reproduced).map(b => ({ surface: r.surface, ...b }))),
