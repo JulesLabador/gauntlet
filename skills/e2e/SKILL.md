@@ -56,5 +56,7 @@ Write `qa.md` in the state folder, replacing any earlier one:
 
 QA is **done** when every Acceptance item passed in the last round with a `test -s`-confirmed file, every UI item (`[desktop]`, `[ios]`, `[web]`) passed on a screenshot or video, and with `--final`, every UI surface has a confirmed walkthrough video, and `processes.md` has no line still marked `running`.
 
+Then open the evidence folder for the user, done or not: `open "<repo root>/.context/ship/<slug>/evidence"` on macOS (`xdg-open` on Linux).
+
 **Called by /ship:** return to it with done or not done; /ship handles escalations and the report.
 **Otherwise:** ask the queued questions per **Asking the user**, then report done or not done with the `qa.md` table.
