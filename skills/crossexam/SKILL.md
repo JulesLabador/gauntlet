@@ -4,6 +4,8 @@ description: Perform a local multi-lens code review on diffs — works on uncomm
 argument-hint: "[target: branch, commit SHA, 'last N commits', or omit for uncommitted] [--rules | --shallow | --max]"
 allowed-tools: Workflow, Bash(git *), Bash(test *)
 ---
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+
 
 # Codex-Style Local Code Review
 

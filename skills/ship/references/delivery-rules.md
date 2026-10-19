@@ -116,3 +116,29 @@ AskUserQuestion blocks the session, so batch. Append each escalation to `questio
 2. Send a PushNotification: "<feature>: N decisions need you".
 3. Ask all queued questions in one AskUserQuestion round (up to 4 per call, several calls in a row if needed). Write each in plain, high-level words: what goes wrong for a user, the options, the recommended one first. No file or code detail unless the user asks.
 4. Log each answer in `decisions.md`, apply it, and resume from `state.md`.
+
+## Running in Codex
+
+These skills are written for Claude Code. Codex has no Workflow, AskUserQuestion, EnterWorktree, Monitor, PushNotification or plugin agents, so in Codex translate as follows:
+
+- **Paths.** `${CLAUDE_PLUGIN_ROOT}` is the gauntlet plugin folder: the folder holding `skills/`, `workflows/` and `agents/`, two levels above any gauntlet `SKILL.md`. `${CLAUDE_SKILL_DIR}` is the folder of the `SKILL.md` you are following. `$ARGUMENTS` is what the user wrote with the skill name.
+- **Workflow.** `Workflow({ scriptPath: ".../workflows/<name>.js", args })` becomes: follow `workflows/codex/<name>.md` with the same args, as described in **Codex playbooks** below. `resumeFromRunId` becomes re-running only the agents with no saved result.
+- **Watchdog.** A subagent that has not finished after 20 minutes of waiting has stalled: close it and treat its result as nothing. Skip the background watchdog Bash.
+- **AskUserQuestion.** Ask the queued questions in one plain message, numbered, each with its options and the recommended one first, then end your turn. Resume from `state.md` when the user answers.
+- **EnterWorktree.** `git worktree add .claude/worktrees/<name> -b <branch> origin/main`, then run every command with that folder as its working directory. "Exit with keep" means stop using it and leave it on disk.
+- **Background Bash, Monitor, TaskStop.** Run long waits such as `wait_for_pr_ci.sh` as one long-running foreground command. Stop a process you started with `kill <pid>`.
+- **PushNotification.** Skip it; put the same line in your final message.
+- **Skill tool and `gauntlet:<name>`.** Use the installed Codex skill of that name.
+- **Repo rules.** Where a step names `CLAUDE.md` or `.claude/rules/`, read `AGENTS.md` too.
+
+### Codex playbooks
+
+Each `workflows/codex/<name>.md` gives the steps of one round. Its prompts and schemas stay in the matching `workflows/<name>.js`, so a prompt is only ever edited in one place. Run a playbook yourself, in the main thread, with Codex subagents (`spawn_agent`, `wait_agent`, `close_agent`):
+
+- **Prompts.** Where a step names an `agent(` call, read that call in the `.js` file and fill in every `${...}` from the args and the values the playbook gives you, the way the script would. Send the result verbatim as the subagent's task. Never shorten or paraphrase it.
+- **Schemas.** Subagents have no structured output. When the call passes `schema: X`, end the task with "Your final message must be one JSON object matching this JSON Schema, and nothing else:" followed by `X` from the script. Parse the reply. If it does not parse, ask the same subagent once for the JSON only (`send_input`); if it still does not parse, treat the result as nothing. Ignore lines in a prompt that say "via structured output" or that name Claude models; the JSON instruction replaces them.
+- **Agent types.** `agentType: 'gauntlet:<name>'` means: start the task with the body of `agents/<name>.md`, without its frontmatter.
+- **Open-agent cap.** Keep at most 4 subagents open at once; this machine is short on RAM. Spawn the next one only after you close one. Close each subagent as soon as you have its result.
+- **Plain code.** Filters, dedup, ledger matching and the final return object are code in the script. Do them yourself, exactly as the code does.
+- **Resume.** Save each parsed result to `<state folder>/rounds/<round>/<label>.json` as it arrives (the scratchpad when there is no state folder). If a round is cut off, re-run only the agents with no saved file.
+- **Sandbox.** Subagents inherit this session's sandbox and approvals, so the e2e testers can do what this session can.

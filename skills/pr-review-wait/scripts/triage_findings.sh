@@ -66,7 +66,7 @@ if [ "$FINDINGS" = "[]" ]; then
   exit 0
 fi
 
-SCHEMA='{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"n":{"type":"integer"},"label":{"type":"string","enum":["BLOCK","ADVISORY"]},"title":{"type":"string"},"missing":{"type":"string","description":"for ADVISORY: which of the three parts the finding does not state (file+line, trigger, user-reaching outcome), or why it is advisory by class; empty for BLOCK"}},"required":["n","label","title","missing"]}}},"required":["items"]}'
+SCHEMA='{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"n":{"type":"integer"},"label":{"type":"string","enum":["BLOCK","ADVISORY"]},"title":{"type":"string"},"missing":{"type":"string","description":"for ADVISORY: which of the three parts the finding does not state (file+line, trigger, user-reaching outcome), or why it is advisory by class; empty for BLOCK"}},"required":["n","label","title","missing"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}'
 
 PROMPT="Apply these Code Review Rules to each review finding below. Label BLOCK only when the finding states all three: the file and line (the loc field is the line the finding is anchored to, and counts as stated); the input or condition that triggers it; a wrong outcome that reaches a user (wrong answer, wrong write, user-visible crash, lost data, security bypass). A race is BLOCK only if it names the concurrent request or job. Everything else is ADVISORY, with the missing part named. Do not read code; judge the text. Give each a title of at most eight words.
 
@@ -75,8 +75,19 @@ $RULES
 Findings (JSON):
 $FINDINGS"
 
-RESULT=$(claude -p --model "$MODEL" --output-format json --json-schema "$SCHEMA" "$PROMPT" 2>/dev/null \
-  | jq -c '.structured_output.items // empty')
+if command -v claude >/dev/null; then
+  RESULT=$(claude -p --model "$MODEL" --output-format json --json-schema "$SCHEMA" "$PROMPT" 2>/dev/null \
+    | jq -c '.structured_output.items // empty')
+else
+  # Codex-only machine: same schema through codex exec (--model is a Claude tier, so Codex keeps its own model).
+  MODEL="codex"
+  TMP=$(mktemp -d)
+  printf '%s' "$SCHEMA" > "$TMP/schema.json"
+  printf '%s' "$PROMPT" | codex exec --skip-git-repo-check --sandbox read-only -c model_reasoning_effort='"medium"' \
+    --output-schema "$TMP/schema.json" -o "$TMP/out.json" - >/dev/null 2>&1
+  RESULT=$(jq -c '.items // empty' "$TMP/out.json" 2>/dev/null)
+  rm -rf "$TMP"
+fi
 if [ -z "$RESULT" ]; then
   echo "triage: NOT TRIAGED — the model call returned nothing; label by hand against .github/greptile-review/references/code-review-rules.md" >&2
   exit 1

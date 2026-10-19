@@ -3,6 +3,8 @@ name: grill
 description: Grill a plan with Matt Pocock's grilling skill, then write the .specs/<feature>.md that /gauntlet:ship requires.
 disable-model-invocation: true
 ---
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+
 
 1. Call the Skill tool with `mattpocock-skills:grilling` (the full name, never bare "grilling") and follow it. One override: ask each round through AskUserQuestion (`mcp__conductor__AskUserQuestion` in Conductor), the recommended option first, instead of a prose list.
 

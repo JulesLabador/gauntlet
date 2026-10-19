@@ -3,6 +3,8 @@ name: pr-review-wait
 description: The one skill for a PR's whole review round-trip - wait for CI, verify bot coverage against the current head, surface codex/claude/greptile/cursor findings, then triage and FIX them (edit, push, reply inline, resolve threads). Use whenever the user says "wait for CI", "check the PR", "is it green", "fix bot reviews", "address PR/review comments", "go through the bot findings", or after opening or pushing to any PR that review bots run on.
 argument-hint: "<PR number or URL> [--repo owner/repo]"
 ---
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+
 
 # pr-review-wait
 
