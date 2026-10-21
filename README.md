@@ -57,13 +57,15 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 | Skill | What it does | Arguments |
 |---|---|---|
 | `grill` | Questions you about a plan until every decision is settled, then writes the spec. | your idea, in words |
+| `grill-lite` | One round of questions on a small change, then a short spec. | your idea, in words |
 | `ship` | The whole run: spec → code → live QA → review → PR → CI and bots → ready to merge. | a spec path, or a bug description |
+| `ship-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → one CI and bot round. For small changes. | a spec path, or a description of the change |
 | `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path]` |
 | `review` | Commits the branch, runs a review loop that fixes real bugs, opens the PR, and handles CI and bots. | `[spec path or what the branch should do]` |
 | `crossexam` | One review of a diff by several independent reviewers — including a spec check, and with `--max` in Claude Code a proof of the change's safety by running real code — deduplicated, checked and sorted by a lead reviewer. Changes nothing. | `[branch, SHA, "last N commits", or empty for uncommitted] [--rules \| --shallow \| --max] [--spec <path>]` |
 | `pr-review-wait` | Waits for CI, then fixes or answers every review-bot comment on a PR. | `<PR number or URL>` |
 
-In Claude Code, `ship` and `grill` run only when you call them. The other skills, and in Codex all six, can also start on their own when your request matches them.
+In Claude Code, `ship`, `ship-lite`, `grill` and `grill-lite` run only when you call them. The other skills, and in Codex all eight, can also start on their own when your request matches them.
 
 ## The spec
 
@@ -132,6 +134,7 @@ You don't need the full run:
 /gauntlet:review                              # take a finished branch to a reviewed PR
 /gauntlet:pr-review-wait 123                  # get PR #123 through CI and the bots
 /gauntlet:ship "Saving a report with an emoji title crashes the page"   # bug fix
+/gauntlet:ship-lite "Delete failed uploads after 30 days"                # small change, one pass per stage
 ```
 
 In Codex, write the same with `$` instead of `/`.

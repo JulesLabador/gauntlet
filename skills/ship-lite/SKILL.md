@@ -1,0 +1,47 @@
+---
+name: ship-lite
+description: Take a small change from a spec or a one-line description to an open PR in a single pass — implement with tests, one live check of each Acceptance item, one shallow review, PR, one CI and bot round. Only runs when the user types /ship-lite; never invoke it on your own inference.
+argument-hint: "<path to spec .md> | <description of the change or bug>"
+disable-model-invocation: true
+---
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+
+# ship-lite
+
+`/gauntlet:ship` for small changes: every stage runs **once**. No loops, no state folder, no final pass. When a stage finds more than one pass can settle, say so in the report and suggest `/gauntlet:ship` or `/gauntlet:review`.
+
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Cleanup, Fix or escalate). Uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js` and the skill `gauntlet:pr-review-wait`.
+
+## Step 1: Spec and branch
+
+1. **Spec.** If the argument is a file with `## Decisions`, `## Acceptance` and `## Out of scope`, use it. If it is text, read the code it points at and write `.specs/<slug>.md` in the format of step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md` (with `## Bug` for a bug). Show it in one AskUserQuestion (approve / edit / use `/gauntlet:grill-lite` first) and continue with the approved file.
+2. **Branch** per **Branch** in the shared rules, from a fresh `origin/main`. In a Conductor workspace or other worktree, `git switch -c`. Otherwise enter a worktree with `EnterWorktree`, the branch name as `name`, so the checkout other sessions use stays untouched.
+
+## Step 2: Implement
+
+Follow `mattpocock-skills:tdd`: a failing test first, then the code. For a bug, reproduce it first and fix at the root cause. Commit per **Commit discipline**. At a fork the spec does not settle, apply **Fix or escalate**: an escalation goes in a list for Step 5 while you build everything that does not depend on it.
+
+Done when the repo's tests, lint and typecheck for the touched code pass.
+
+## Step 3: One live check
+
+Check each Acceptance item yourself, once, on its surface (call the API, run the CLI, drive the web page or app), and save one proof file per item under `<repo root>/.context/ship/<slug>/evidence/` (append `.context/` to `$(git rev-parse --git-common-dir)/info/exclude` if `git check-ignore -q .context` fails). Confirm each with `test -s`.
+
+A failing item gets a failing test, a fix and a re-check of that item only. Stop everything you started per **Cleanup** before moving on.
+
+## Step 4: One review
+
+```
+Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js",
+  args: { target: "origin/main", mode: "shallow", spec: "<spec path>" } })
+```
+
+Fix each **act on** finding you confirm in the code, with a test when it is a behaviour bug, and commit. Escalations per **Fix or escalate** join the Step 5 list. **Consider** and **noted** findings go in the report, unfixed.
+
+## Step 5: PR, CI and bots
+
+Push (fix what pre-push hooks report; never `--no-verify`) and open the PR with `gh pr create` per the repo's PR rules: a short summary, the Acceptance items with their proof paths, and any escalations under "Open decisions", as a **draft** if there are any. Then run `gauntlet:pr-review-wait` for **one** round.
+
+## Step 6: Report
+
+In chat, in plain words: what changed, each Acceptance item with pass or fail and its proof path, review findings fixed and left, CI and bot state, the PR link. Ask the open decisions in one AskUserQuestion round.
