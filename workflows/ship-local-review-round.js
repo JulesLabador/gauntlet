@@ -1,6 +1,6 @@
 export const meta = {
   name: 'ship-local-review-round',
-  description: 'One /review local round: crossexam (deep rounds only) + ponytail-review + mattpocock code-review (+ audit-branch when the repo has it), deduped against the ledger, verified and sorted',
+  description: 'One /review local round: crossexam (deep on round 1, shallow after; it runs mattpocock code-review inside) + ponytail-review (+ audit-branch when the repo has it), deduped against the ledger, verified and sorted',
   phases: [
     { title: 'Review', detail: 'the reviewers on the branch vs origin/main, or only the commits since `since`' },
     { title: 'Triage', detail: 'dedupe and drop ledger matches' },
@@ -8,11 +8,11 @@ export const meta = {
   ],
 }
 
-// args: { deepScript, mode, spec, ledger, round, repo, auditBranch?, since? }
+// args: { crossexamScript, mode, spec, ledger, round, repo, auditBranch?, since? }
 // spec: a spec file path, or text saying what the branch should do. auditBranch: abs path to the repo's audit-branch.md.
 // since: the HEAD sha the previous round started from; when set, reviewers see only the commits after it.
-// mode "shallow" skips crossexam; the other reviewers still run.
-const { deepScript, mode, spec, ledger, round, repo, auditBranch, since } = args
+// mode is passed to crossexam: "deep" or "shallow".
+const { crossexamScript, mode, spec, ledger, round, repo, auditBranch, since } = args
 const range = since ? `${since}...HEAD` : 'origin/main...HEAD'
 const scope = since
   ? `the commits since ${since} (\`git diff ${since}...HEAD\`); earlier commits were reviewed in previous rounds`
@@ -58,16 +58,18 @@ const reviewerPrompt = (skill, extra) =>
   `Never ask the user anything; if the skill would ask, use the values given here. Return the skill's full report text.`
 
 phase('Review')
-const [deep, ponytail, matt, audit] = await parallel([
-  () => (mode === 'shallow' ? Promise.resolve(null) : workflow({ scriptPath: deepScript }, { target: range, mode, repo })),
+const [cx, ponytail, audit] = await parallel([
+  () => workflow({ scriptPath: crossexamScript }, { target: range, mode, repo, spec }),
   () => agent(reviewerPrompt('ponytail:ponytail-review', `with args "${since ? `commits since ${since}` : 'the branch vs origin/main'}"`), { label: 'ponytail-review', model: 'sonnet' }),
-  () => agent(reviewerPrompt('mattpocock-skills:code-review', `with args "since ${since || 'origin/main'}; spec: ${spec}"`), { label: 'mattpocock code-review', model: 'sonnet' }),
   ...(auditBranch ? [() => agent(
     `Read ${auditBranch} and follow it to audit ${scope} in ${repo} (run \`git fetch origin\` first). ` +
     `Never ask the user anything: list each open question in the report as a finding instead. Do not edit, commit, push or post. Return the full report text.`,
     { label: 'audit-branch', model: 'sonnet' })] : []),
 ])
-const missing = [...(mode === 'shallow' ? [] : [['crossexam', deep]]), ['ponytail-review', ponytail], ['mattpocock code-review', matt], ...(auditBranch ? [['audit-branch', audit]] : [])]
+// A missing plugin or refused target is a setup error, not a flaky reviewer: stop the round so /review stops.
+if (cx && cx.error) return { round, mode, error: cx.error, detail: cx.markdown }
+// A crossexam result without findings did not review anything.
+const missing = [['crossexam', cx && cx.findings && cx], ['ponytail-review', ponytail], ...(auditBranch ? [['audit-branch', audit]] : [])]
   .filter(([, r]) => !r).map(([n]) => n)
 if (missing.length) log(`reviewers that returned nothing: ${missing.join(', ')}`)
 
@@ -86,16 +88,13 @@ ${ledger || '(empty)'}
 </ledger>
 
 <crossexam>
-${deep ? JSON.stringify(deep.findings || [], null, 1) : mode === 'shallow' ? '(skipped in shallow rounds)' : '(did not run)'}
+${cx && cx.findings ? JSON.stringify({ findings: cx.findings, judgement_calls: cx.judgement_calls || [] }, null, 1) : `(did not run${cx && cx.markdown ? `: ${cx.markdown}` : ''})`}
 </crossexam>
 
 <ponytail_review>
 ${ponytail || '(did not run)'}
 </ponytail_review>
 
-<mattpocock_code_review>
-${matt || '(did not run)'}
-</mattpocock_code_review>
 ${auditBranch ? `\n<audit_branch>\n${audit || '(did not run)'}\n</audit_branch>` : ''}`,
   { phase: 'Triage', schema: FINDINGS, effort: 'medium', model: 'sonnet' },
 )

@@ -10,7 +10,7 @@ Carry a written branch through review to an open PR with CI and the bots answere
 
 Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
-Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js`, the skills `gauntlet:crossexam` and `gauntlet:pr-review-wait`, and the plugins `ponytail` and `mattpocock-skills`. If one is missing, stop and say which.
+Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js`, the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js`, the skill `gauntlet:pr-review-wait`, and the plugins `ponytail`, `mattpocock-skills` and `pstack`. If one is missing, stop and say which.
 
 ## Step 0: Set up
 
@@ -28,13 +28,13 @@ Each round is one Workflow run:
 
 ```
 Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js",
-  args: { deepScript: "${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js",
+  args: { crossexamScript: "${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js",
           mode: "deep" | "shallow", spec, ledger: "<contents of ledger.md>", round,
           repo: "<abs repo root>", auditBranch: "<abs path of .claude/commands/audit-branch.md, only if the repo has it>",
           since: "<HEAD sha the previous round started from; omit on round 1>" } })
 ```
 
-`mode` is `deep` on round 1 and `shallow` after; a shallow round skips crossexam and the other reviewers see only the commits since `since`. Record each round's starting `git rev-parse HEAD` in `state.md` before launching it, so the next round can pass it as `since`. Arm a watchdog on every round. If a round was cut off, relaunch it with the same args plus `resumeFromRunId`. Then:
+`mode` is `deep` on round 1 and `shallow` after; it is crossexam's tier, and in a shallow round every reviewer sees only the commits since `since`. Record each round's starting `git rev-parse HEAD` in `state.md` before launching it, so the next round can pass it as `since`. Arm a watchdog on every round. If a round was cut off, relaunch it with the same args plus `resumeFromRunId`. If it returns `error`, **stop** and report its `detail` (e.g. which plugin to install). Then:
 - `fix`: fix it, with a mutation-checked test when it is a behaviour bug (revert the fix with a targeted edit, confirm the test fails, restore); commit; add a `fixed` ledger line. `<claim>` is the finding's `title` verbatim.
 - `dismiss`: add a `dismissed` ledger line with the reason.
 - `escalate`: queue it per **Asking the user**.

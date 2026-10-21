@@ -1,23 +1,22 @@
 ---
 name: crossexam
-description: Perform a local multi-lens code review on diffs — works on uncommitted changes, branch comparisons, or specific commits, no GitHub required. Combines parallel Sonnet angle reviewers with the Codex plugin's native review + adversarial lenses, deduplicates across tools, and scores by convergence. Use this whenever the user asks to review code, review changes, review a diff, review a commit, review a branch, or asks for a "codex review". Also trigger when the user says "review my changes", "check my code", "what did I break", or similar.
-argument-hint: "[target: branch, commit SHA, 'last N commits', or omit for uncommitted] [--rules | --shallow | --max]"
+description: Perform a local multi-lens code review on diffs — works on uncommitted changes, branch comparisons, or specific commits, no GitHub required. Combines parallel Sonnet angle reviewers, the Codex plugin's review + adversarial lenses, mattpocock's code-review (spec + standards axes), and pstack's blast-radius proof-by-running-code, deduplicates across tools, scores by convergence, and sorts findings with interrogate's lead judgment. Use this whenever the user asks to review code, review changes, review a diff, review a commit, review a branch, or asks for a "codex review" or "crossexam". Also trigger when the user says "review my changes", "check my code", "what did I break", or similar.
+argument-hint: "[target: branch, commit SHA, 'last N commits', or omit for uncommitted] [--rules | --shallow | --max] [--spec <path>]"
 allowed-tools: Workflow, Bash(git *), Bash(test *)
 ---
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
 
 
-# Codex-Style Local Code Review
+# crossexam
 
-**Cursor:** there is no `Workflow` tool. Use `/crossexam-cursor` (`.cursor/skills/crossexam-cursor/SKILL.md`) instead — it drives the same lenses via `Task` subagents with Grok 4.5 for opus / high-judgment slots and Composer for routine sonnet/haiku slots. Do not try to launch `Workflow` from Cursor.
-
-**Claude Code:** this skill is a thin wrapper over the `crossexam` **workflow**, which holds all the review logic. The workflow ships in the gauntlet plugin at `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js`. Do not re-implement the review here — just resolve the arguments and launch the workflow.
+This skill is a thin wrapper over the `crossexam` **workflow**, which holds all the review logic. The workflow ships in the gauntlet plugin at `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js`. Do not re-implement the review here — just resolve the arguments and launch the workflow.
 
 ## Steps
 
-1. **Parse `$ARGUMENTS`** into a target and tier:
+1. **Parse `$ARGUMENTS`** into a target, tier and spec:
    - Tier (pass as `mode`): `--rules` (or "rules only"/"rules compliance"/"fix-up check") → `"rules"`; `--shallow` (or "quick"/"light"/"fast review") → `"shallow"`; `--max` (or "max"/"thorough"/"exhaustive") → `"max"`; otherwise the default `"deep"`.
-   - Target (strip the tier flag first):
+   - Spec (pass as `spec`): the value after `--spec`, or a spec path or requirements text the user gives. Omit it otherwise; the workflow then uses a `.specs/*.md` the diff touches, else the PR description, else skips the spec axis.
+   - Target (strip the tier and spec flags first):
      | Argument | target value |
      |----------|--------------|
      | (empty) | `""` (uncommitted: staged + unstaged + untracked) |
@@ -27,25 +26,27 @@ allowed-tools: Workflow, Bash(git *), Bash(test *)
      | `<a>...<b>` | that range string (e.g. a PR's `base...head`) |
    - Repo: if the review is not against the current working directory, set `repo` to the absolute repo path. Otherwise omit it (the workflow defaults to the session cwd).
 
-2. **Launch the workflow** via the Workflow tool — do not read diffs or spawn review agents yourself. Use `scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js"`.
+2. **Launch the workflow** via the Workflow tool — do not read diffs or spawn review agents yourself.
 
    ```
    Workflow({
      scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js",
-     args: { target: "<target>", mode: "<shallow|deep|max>" /* , repo: "<abs path>" */ }
+     args: { target: "<target>", mode: "<rules|shallow|deep|max>" /* , spec: "<path or text>", repo: "<abs path>" */ }
    })
    ```
 
-   It runs in the background and notifies on completion. Its result includes a `markdown` field — a formatted report with a verdict, findings (priority P0–P3, confidence, and which lenses agreed), and exact `file:line` locations.
+   It runs in the background and notifies on completion. Its result includes a `markdown` field — a formatted report with a verdict, findings grouped into act on / consider / noted / dismissed (each with priority P0–P3, confidence, and which lenses agreed), judgement calls, the blast-radius safety proof, and an agreement map.
 
-3. **Return the workflow's `markdown` report** to the user verbatim. If `verdict` is "Patch is correct", say so plainly — a clean review is a good outcome.
+3. **Return the workflow's `markdown` report** to the user verbatim. If `verdict` is "Patch is correct", say so plainly — a clean review is a good outcome. If `error` is `missing_plugin`, say which plugin to install.
 
 ## Notes
 
-- **deep** (default): 6 Sonnet lenses (correctness — on Opus — / robustness / security+conventions / rules-compliance / reuse+duplication / compat+intent) + the Codex plugin's `adversarial-review` lens, in parallel → cross-tool dedup → convergence-aware scoring (a finding flagged by ≥2 lenses auto-confirms; single-source findings get an adversarial validator and must clear confidence ≥ 0.6). The rules lens reads every CLAUDE.md / .claude/rules file relevant to the changed files in full and only reports violations it can quote; the reuse lens greps the rest of the repo for existing equivalents of each new definition — coverage the diff-only lenses structurally lack. The compat lens checks backwards-compatibility and deployment skew (wire-contract changes, migration coupling, old serialized rows, old mobile/desktop binaries in the field) and, when the branch has an open PR, pulls its title/body via `gh pr view` and also flags behavior changes the description doesn't claim as intended; its findings bypass the proof-bar validator because deployment skew is not provable from code alone. Merge/Validate run on every lens except the slowest Sonnet angle, which is folded in once it finishes, so one slow reviewer never blocks the whole review.
-- **max**: everything in **deep** plus the Codex plugin's native `review` lens. That lens's unique catches are moderate-severity (P2), so it is off by default and opt-in here when you want the extra coverage and don't mind the added tokens.
-- **shallow**: the Codex `review` lens + the rules-compliance lens, in parallel (~1–3 min, cheap). Use it for small/low-risk changes when a full audit is overkill — the executor's call. It skips the Sonnet angles and the reuse lens, but the rules lens still reads every relevant CLAUDE.md / .claude/rules file in full, so a shallow pass cannot silently green-light a change that violates a written project rule.
-- **rules**: the rules-compliance lens only (cheapest, no Codex/Sonnet angles). It reads every relevant CLAUDE.md / .claude/rules file in full and reports only violations it can quote; findings are returned directly, no adversarial validators.
-- **After applying fixes**: after applying review-finding or bot-comment fix-ups, re-run this skill with `mode: "rules"` on the fix-up delta (usually the uncommitted/unpushed changes) before pushing — the full review ran on the pre-fix diff, so the fix-ups are otherwise unreviewed.
-- The Codex lenses require the `openai-codex` plugin + an authenticated `codex` CLI. If they're unavailable (plugin/CLI missing, the run fails, a target that does not end at HEAD, which Codex can't scope, or the lens agent ran the companion in a different checkout than the one under review — the companion reports the repo root it resolved and a mismatch discards its result), **deep/max substitute an Opus adversarial reviewer for the Codex adversarial lens** — an independent skeptic pass on the strongest model that keeps adversarial coverage — and the report notes the substitution (`Opus adversarial fallback …`); the Codex native `review` lens (max only) has no fallback and is simply dropped. Shallow still runs the rules-compliance lens and notes that the Codex half did not run.
-- The workflow runs in the background and notifies on completion, so a review never blocks the conversation.
+- **deep** (default): 6 lenses (correctness — on Opus — / robustness / security+conventions / rules-compliance / reuse+duplication / compat+intent), mattpocock's `code-review`, pstack's `blast-radius` and the Codex plugin's `adversarial-review`, in parallel → cross-tool dedup → convergence-aware scoring (a finding flagged by ≥2 lenses auto-confirms; single-source findings get an adversarial validator and must clear confidence ≥ 0.6) → lead judgment. The rules lens reads every CLAUDE.md / .claude/rules file relevant to the changed files in full and only reports violations it can quote; the reuse lens greps the rest of the repo for existing equivalents of each new definition; the compat lens checks backwards-compatibility and deployment skew and, when the branch has an open PR, flags behavior changes the description doesn't claim; its findings bypass the proof-bar validator because deployment skew is not provable from code alone. Merge/Validate run on every lens except the slowest Sonnet angle, which is folded in once it finishes.
+- **mattpocock code-review** (shallow, deep, max) is invoked, not copied, so it updates with its plugin. Its Spec findings must quote the spec and are validated against it; hard standards breaches go through the normal pipeline; its baseline code smells are reported apart as non-blocking judgement calls and never validated.
+- **blast-radius** (deep, max) is followed from the installed pstack plugin. It finds the one fact the change is safe because of and proves it by running real code from a `mktemp -d` scratch directory — it never edits the repo. Risks it proved by running code skip the read-only validator.
+- **Lead judgment** (shallow, deep, max) follows pstack interrogate's `lead-judgment.md`. Every finding keeps its priority; a P0 or a convergent finding is never dismissed. Dismissed findings leave `findings` and are listed under `dismissed`.
+- **max**: everything in **deep** plus the Codex plugin's native `review` lens.
+- **shallow**: the Codex `review` lens + the rules-compliance lens + mattpocock's code-review, in parallel (cheap). It skips the Sonnet angles, reuse, compat and blast-radius.
+- **rules**: the rules-compliance lens only (cheapest, no Codex/Sonnet/mattpocock/pstack). Findings are returned directly, no validators or lead judgment.
+- **After applying fixes**: re-run with `mode: "rules"` on the fix-up delta (usually the uncommitted/unpushed changes) before pushing — the full review ran on the pre-fix diff.
+- **Plugins**: every tier above rules needs `pstack` and `mattpocock-skills` (both declared gauntlet dependencies); without them the workflow stops with `error: "missing_plugin"`. The Codex lenses need the `openai-codex` plugin + an authenticated `codex` CLI. If Codex is unavailable or cannot scope the target, deep/max substitute an Opus adversarial reviewer for the Codex adversarial lens and the report notes it; the native `review` lens (shallow, max) is simply dropped.

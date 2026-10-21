@@ -11,7 +11,7 @@ Carry one spec from approved to merge-ready without the user watching. The user 
 
 Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
-Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail` and `mattpocock-skills`, which the plugin declares; if one is missing, stop and say which.
+Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail`, `mattpocock-skills` and `pstack`, which the plugin declares; if one is missing, stop and say which.
 
 ## Step 0: Gate and state
 

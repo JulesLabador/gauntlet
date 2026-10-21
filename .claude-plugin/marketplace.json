@@ -1,7 +1,7 @@
 {
   "name": "gauntlet",
   "owner": { "name": "Jules Labador" },
-  "allowCrossMarketplaceDependenciesOn": ["ponytail", "claude-plugins-official"],
+  "allowCrossMarketplaceDependenciesOn": ["ponytail", "claude-plugins-official", "cursor-plugins"],
   "plugins": [
     { "name": "gauntlet", "source": "./", "description": "Spec to merge-ready PR: implement, adversarial QA, multi-reviewer review, CI and review-bot loop." }
   ]
