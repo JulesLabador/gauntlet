@@ -19,7 +19,7 @@ Works in **Claude Code** and **Codex**.
 /plugin install gauntlet@gauntlet
 ```
 
-Claude Code installs `ponytail`, `mattpocock-skills` and `pstack` along with it. Optional: install OpenAI's Codex plugin for Claude Code (`openai/codex-plugin-cc`) with a signed-in `codex` CLI, and `crossexam` adds a Codex reviewer next to the Claude ones.
+Claude Code installs `ponytail`, `mattpocock-skills` and `pstack` along with it.
 
 ### Codex
 
@@ -60,7 +60,7 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 | `ship` | The whole run: spec → code → live QA → review → PR → CI and bots → ready to merge. | a spec path, or a bug description |
 | `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path]` |
 | `review` | Commits the branch, runs a review loop that fixes real bugs, opens the PR, and handles CI and bots. | `[spec path or what the branch should do]` |
-| `crossexam` | One review of a diff by several independent reviewers — including a spec check and, in Claude Code, a proof of the change's safety by running real code — deduplicated, checked and sorted by a lead reviewer. Changes nothing. | `[branch, SHA, "last N commits", or empty for uncommitted] [--rules \| --shallow \| --max] [--spec <path>]` |
+| `crossexam` | One review of a diff by several independent reviewers — including a spec check, and with `--max` in Claude Code a proof of the change's safety by running real code — deduplicated, checked and sorted by a lead reviewer. Changes nothing. | `[branch, SHA, "last N commits", or empty for uncommitted] [--rules \| --shallow \| --max] [--spec <path>]` |
 | `pr-review-wait` | Waits for CI, then fixes or answers every review-bot comment on a PR. | `<PR number or URL>` |
 
 In Claude Code, `ship` and `grill` run only when you call them. The other skills, and in Codex all six, can also start on their own when your request matches them.
@@ -138,6 +138,6 @@ In Codex, write the same with `$` instead of `/`.
 
 ## How it runs in each tool
 
-The review and QA rounds are scripts in `workflows/*.js`. Claude Code runs them with its Workflow tool. Codex has no Workflow tool, so it follows a short playbook per round in `workflows/codex/` and uses its own subagents, with the prompts read from the same `.js` files. In Codex, `crossexam` does one review round, its `--max` tier is the same as the default, and it skips the blast-radius proof and the lead-reviewer sorting, which need `pstack` (a Claude Code plugin). The full mapping of Claude-only tools to Codex is under **Running in Codex** in `skills/ship/references/delivery-rules.md`.
+The review and QA rounds are scripts in `workflows/*.js`. Claude Code runs them with its Workflow tool. Codex has no Workflow tool, so it follows a short playbook per round in `workflows/codex/` and uses its own subagents, with the prompts read from the same `.js` files. In Codex, `crossexam` does one review round and skips the blast-radius proof and the lead-reviewer sorting, which need `pstack` (a Claude Code plugin). The full mapping of Claude-only tools to Codex is under **Running in Codex** in `skills/ship/references/delivery-rules.md`.
 
 The skills stop every simulator, app, server and browser tab they start, and keep build output inside the worktree, because a run can last hours on a busy laptop.
