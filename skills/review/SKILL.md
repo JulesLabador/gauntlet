@@ -35,7 +35,7 @@ Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.
 ```
 
 `mode` is `deep` on round 1 and `shallow` after; it is crossexam's tier, and in a shallow round every reviewer sees only the commits since `since`. Record each round's starting `git rev-parse HEAD` in `state.md` before launching it, so the next round can pass it as `since`. Arm a watchdog on every round. If a round was cut off, relaunch it with the same args plus `resumeFromRunId`. If it returns `error`, **stop** and report its `detail` (e.g. which plugin to install). Then:
-- `fix`: fix it, with a mutation-checked test when it is a behaviour bug (revert the fix with a targeted edit, confirm the test fails, restore); commit; add a `fixed` ledger line. `<claim>` is the finding's `title` verbatim.
+- `fix`: fix it, with a mutation-checked test when it is a behaviour bug (tier and fakes per `gauntlet:write-tests`; revert the fix with a targeted edit, confirm the test fails, restore); commit; add a `fixed` ledger line. `<claim>` is the finding's `title` verbatim.
 - `dismiss`: add a `dismissed` ledger line with the reason.
 - `escalate`: queue it per **Asking the user**.
 - `not_converging`: queue it as "not converging" with both attempts; do not fix it a third time.

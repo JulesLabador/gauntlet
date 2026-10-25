@@ -40,7 +40,7 @@ Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
 
 After each round:
 1. **Check the proof.** Run `test -s` on every `evidence` path and every `videos` path the round returned. A missing or empty file turns that item into a fail (no proof). A missing video counts like an entry in `missing_videos`. Never accept a pass whose file you have not checked.
-2. **Fix.** For each `confirmed_bugs` entry: write a failing test, fix at the root cause, mutation-check (revert the fix with a targeted edit, never `git stash`; confirm the test fails; restore), commit per **Commit discipline**.
+2. **Fix.** For each `confirmed_bugs` entry: write a failing test at the tier `gauntlet:write-tests` picks, fix at the root cause, mutation-check (revert the fix with a targeted edit, never `git stash`; confirm the test fails; restore), commit per **Commit discipline**.
 3. **Log.** `rejected_bugs` go in `decisions.md` with the skeptic's reason. A `blocked` entry (for example a sign-in only a person can do) and anything **Fix or escalate** says to escalate go in `questions.md`.
 4. **Clean up.** Copy the round's `started` list into `processes.md`, then stop and check per **Cleanup**: every simulator, app, server, tab and stack the testers, skeptics or your own fixes started is shut down before the next round or before returning. Put each `left_running` entry on the ledger and stop it.
 5. **Next round** on the failed items, items without proof and missing videos, plus a fresh adversarial pass. **Stop rules** apply.

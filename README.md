@@ -64,8 +64,9 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 | `review` | Commits the branch, runs a review loop that fixes real bugs, opens the PR, and handles CI and bots. | `[spec path or what the branch should do]` |
 | `crossexam` | One review of a diff by several independent reviewers — including a spec check, and with `--max` in Claude Code a proof of the change's safety by running real code — deduplicated, checked and sorted by a lead reviewer. Changes nothing. | `[branch, SHA, "last N commits", or empty for uncommitted] [--rules \| --shallow \| --max] [--spec <path>]` |
 | `pr-review-wait` | Waits for CI, then fixes or answers every review-bot comment on a PR. | `<PR number or URL>` |
+| `write-tests` | Picks the cheapest test that proves a behaviour (unit first, UI tests only for what a running UI alone shows) and writes it on fakes: no real accounts, backend or live data. The other skills follow it whenever they write a test. | what you're testing, or a slow suite |
 
-In Claude Code, `ship`, `ship-lite`, `grill` and `grill-lite` run only when you call them. The other skills, and in Codex all eight, can also start on their own when your request matches them.
+In Claude Code, `ship`, `ship-lite`, `grill` and `grill-lite` run only when you call them. The other skills, and in Codex all nine, can also start on their own when your request matches them.
 
 ## The spec
 
