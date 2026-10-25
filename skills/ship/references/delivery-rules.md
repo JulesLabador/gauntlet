@@ -37,18 +37,19 @@ Worktree mode exists so the user can run several deliveries at once, one per win
 
 The user's machine is short on RAM and disk. Whatever a step starts, that step stops before it reports done. Other sessions run on the same machine, so stop only what this run started.
 
-1. **Baseline, before the first launch.** Save what is already running into the state folder (or the scratchpad when there is none):
+1. **Simulators: reuse, and delete what you create.** Each simulator grows to 2–5 GB once an app is installed, so never make one per run. Use an existing one that is **Shutdown** and fits the device and OS you need (`xcrun simctl list devices available`); a **Booted** one may be another session's, so skip it. Pin it by UDID. Create one only when no existing simulator fits, and record it in the ledger as `created simulator`.
+2. **Baseline, before the first launch.** Save what is already running into the state folder (or the scratchpad when there is none):
    ```bash
    { xcrun simctl list devices booted; lsof -nP -iTCP -sTCP:LISTEN; } > "<state folder>/process_baseline.txt" 2>/dev/null
    ```
-2. **Ledger, at the moment you start something.** Append one line to `<state folder>/processes.md`: `<kind> | <id> | <started by> | running`. Kinds and ids: booted simulator (UDID), app on a simulator (UDID + bundle id), dev server or watcher (PID + port), background Bash or Monitor (task id), browser tab (tab id), local stack such as `supabase start` or `docker compose up` (its folder), screen recording (task id). Workflow agents cannot share this file: they return what they started, and you copy it into the ledger when the round returns.
-3. **Stop it when the phase that needed it ends**: at the end of every QA round, after a skeptic finishes, and at the end of the run. Mark each ledger line `stopped`.
-   - App: `xcrun simctl terminate <udid> <bundle id>`. Simulator: `xcrun simctl shutdown <udid>`. Then, only if `xcrun simctl list devices booted` is empty, `osascript -e 'quit app "Simulator"'`.
+3. **Ledger, at the moment you start something.** Append one line to `<state folder>/processes.md`: `<kind> | <id> | <started by> | running`. Kinds and ids: booted simulator (UDID), created simulator (UDID), app on a simulator (UDID + bundle id), dev server or watcher (PID + port), background Bash or Monitor (task id), browser tab (tab id), local stack such as `supabase start` or `docker compose up` (its folder), screen recording (task id). Workflow agents cannot share this file: they return what they started, and you copy it into the ledger when the round returns.
+4. **Stop it when the phase that needed it ends**: at the end of every QA round, after a skeptic finishes, and at the end of the run. Mark each ledger line `stopped`.
+   - App: `xcrun simctl terminate <udid> <bundle id>`. Simulator: `xcrun simctl shutdown <udid>`; one you created is then deleted with `xcrun simctl delete <udid>`, never kept for later. Then, only if `xcrun simctl list devices booted` is empty, `osascript -e 'quit app "Simulator"'`.
    - Background Bash, Monitor or recording: TaskStop. A bare PID: `kill <pid>`, then `kill -9 <pid>` if it is still alive after 5 seconds.
    - Browser tabs you opened: close them.
    - Local stacks: `supabase stop`, `docker compose down`.
-4. **Check.** Run the baseline commands again and compare. A ledger item still running gets stopped now. Something new that is not in the ledger may belong to another session: list it in the report and never kill it.
-5. **Disk.** Delete build output per the worktree rules and scratch recordings or screenshots that are not evidence. Never delete a file `qa.md` or the report points to.
+5. **Check.** Run the baseline commands again and compare. A ledger item still running gets stopped now. Something new that is not in the ledger may belong to another session: list it in the report and never kill it.
+6. **Disk.** Delete build output per the worktree rules and scratch recordings or screenshots that are not evidence. Never delete a file `qa.md` or the report points to. Once the PR is merged and the user has seen the evidence, remove this run's worktree and branch in the same session (`git worktree remove`, `git branch -D`, only when its `git status --porcelain` is empty) rather than leaving them for the next sweep, and say how much disk was freed.
 
 A round, a skill and a run are not done while `processes.md` has a line still marked `running`.
 
