@@ -38,6 +38,7 @@ Worktree mode exists so the user can run several deliveries at once, one per win
 The user's machine is short on RAM and disk. Whatever a step starts, that step stops before it reports done. Other sessions run on the same machine, so stop only what this run started.
 
 1. **Simulators: reuse, and delete what you create.** Each simulator grows to 2–5 GB once an app is installed, so never make one per run. Use an existing one that is **Shutdown** and fits the device and OS you need (`xcrun simctl list devices available`); a **Booted** one may be another session's, so skip it. Pin it by UDID. Create one only when no existing simulator fits, and record it in the ledger as `created simulator`.
+   **Boot it slim** when `simslim` is installed (`command -v simslim`): once per simulator, `simslim on <udid> --except search,store,photos --preserve-boot-state`, adding any category an Acceptance item needs (`simslim profiles`); boot with `simslim boot <udid>` and confirm with `simslim verify <udid>` using the same `--except`. Before UI tests, switch accessibility on: `xcrun simctl spawn <udid> defaults write com.apple.Accessibility AccessibilityEnabled -bool true`, and the same for `ApplicationAccessibilityEnabled`; with it off the UI-test runner aborts on "Timed out waiting for AX loaded notification". A slim simulator uses a fraction of the RAM. The repo's own simulator rules win where they say more.
 2. **Baseline, before the first launch.** Save what is already running into the state folder (or the scratchpad when there is none):
    ```bash
    { xcrun simctl list devices booted; lsof -nP -iTCP -sTCP:LISTEN; } > "<state folder>/process_baseline.txt" 2>/dev/null
@@ -128,6 +129,7 @@ These skills are written for Claude Code. Codex has no Workflow, AskUserQuestion
 - **AskUserQuestion.** Ask the queued questions in one plain message, numbered, each with its options and the recommended one first, then end your turn. Resume from `state.md` when the user answers.
 - **EnterWorktree.** `git worktree add .claude/worktrees/<name> -b <branch> origin/main`, then run every command with that folder as its working directory. "Exit with keep" means stop using it and leave it on disk.
 - **Background Bash, Monitor, TaskStop.** Run long waits such as `wait_for_pr_ci.sh` as one long-running foreground command. Stop a process you started with `kill <pid>`.
+- **Agent and SendMessage.** Starting a subagent with the Agent tool becomes `spawn_agent` with the same brief, then `wait_agent`; SendMessage to it becomes `send_input`. Close it with `close_agent` once its work is verified.
 - **PushNotification.** Skip it; put the same line in your final message.
 - **Skill tool and `gauntlet:<name>`.** Use the installed Codex skill of that name.
 - **Repo rules.** Where a step names `CLAUDE.md` or `.claude/rules/`, read `AGENTS.md` too.

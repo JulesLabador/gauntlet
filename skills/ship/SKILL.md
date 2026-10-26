@@ -27,16 +27,36 @@ Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflo
 
 ## Step 1: Implement
 
-**Bug mode.** If the spec has a `## Bug` section (written by you from a bug description, or by `/gauntlet:grill`) (repro steps, expected vs actual), do this first:
+One implementation subagent writes the code; this session is the checker. The checker's context stays clear for QA and review, and it judges the work cold, the way a reviewer would.
+
+**Bug mode.** If the spec has a `## Bug` section (written by you from a bug description, or by `/gauntlet:grill`) (repro steps, expected vs actual), do this yourself first:
 1. Reproduce the bug live on its surface and save the evidence under `<evidence folder>/before/`. If it will not reproduce, stop and ask with what you tried; never fix a bug you could not see.
 2. Find the root cause and log it in `decisions.md`. If the right fix is a design choice (two reasonable behaviours, or a change to a contract), escalate it.
-3. Write a test that fails because of the bug, and commit it with the fix. The fix goes at the root cause, not where the symptom shows.
-The Acceptance items must include the repro, so the QA loop proves it no longer happens.
+The subagent then writes a test that fails because of the bug and commits it with the fix, at the root cause rather than where the symptom shows. The Acceptance items must include the repro, so the QA loop proves it no longer happens.
 
+### Brief the subagent
 
-Follow **Commit discipline** in the shared rules. Write tests in their own commits. Every test that backs a bug fix is mutation-checked: revert the fix with a targeted edit (never `git stash`, never a broad `sed`), confirm the test fails, restore the fix.
+Start a fresh agent with the Agent tool. It sees none of this session, so the brief carries everything:
+- The worktree root and branch as absolute paths, and that it works only there.
+- The spec path, this skill's `references/delivery-rules.md` (it follows **Commit discipline** and **Fix or escalate**), and the repo's `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` files it must read.
+- Every fact you already gathered (file:line) and every decision already settled, including bug mode's root cause.
+- The build and test commands, with build output inside the worktree per **Worktree tripwire** step 5.
+- Forks: where the spec's Decisions answer, follow them. Where an unanswered fork falls under **Fix or escalate**'s escalate list, it builds everything that does not depend on it and reports the question; it never asks the user itself.
+- Its report: commits (sha and subject), every judgement call with the four facts of **Report rules**, the exact test and build commands with pass counts, anything not done or not verified, and every process it started and whether it stopped it.
 
-At a fork the spec's Decisions answer, follow the spec. At a fork they do not answer, apply the **Fix or escalate** rule: if it escalates, queue the question and keep building everything that does not depend on it.
+Wait for its completion notification; never predict its result.
+
+### Verify its work
+
+Treat the report as claims to check. The step is done when all of these hold on your own checks:
+1. **Spec.** Read the whole diff since the branch's base. Every Decision is honoured, nothing from Out of scope was built, and every Acceptance item has code that serves it.
+2. **Rules.** The diff follows the repo's rule files, including any review gate they require.
+3. **Green.** You reran the build and tests yourself and they pass.
+4. **Commits.** One logical unit per commit, code commits before test commits, and nothing staged outside this task's files.
+5. **Mutation.** Every test that backs a bug fix is mutation-checked: revert the fix with a targeted edit (never `git stash`, never a broad `sed`), confirm the test fails, restore the fix.
+6. **Logs.** Its judgement calls are in `decisions.md`, its escalations in `questions.md`, its processes in `processes.md`, and anything it left running is stopped per **Cleanup**.
+
+When a check fails, send the gaps, each with file:line and what the spec expects, to the same subagent with SendMessage so it keeps its context, then verify again. Three rounds that still fail a check escalate as "not converging".
 
 ## Step 2: QA loop
 
