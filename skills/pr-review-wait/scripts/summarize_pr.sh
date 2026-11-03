@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Failed CI checks + per-bot comment counts + unresolved-thread counts; never waits.
+# Failed, passing and still-running CI checks; never waits.
 # Usage: summarize_pr.sh <PR number or URL> [--repo owner/repo]
 
 set -uo pipefail
@@ -83,87 +83,6 @@ else
 fi
 echo
 
-# Fails non-zero rather than echoing an unconfirmed 0; --paginate emits one length per page, so sum them.
-api_count() {
-  local path="$1" login="$2" pages
-  pages=$(gh api "$path" --paginate --jq "[.[] | select(.user.login==\"$login\")] | length" 2>/dev/null) || return 1
-  # Must hold at least one digit: gh can exit 0 with no output, and an empty
-  # string would otherwise sum to a 0 indistinguishable from a real zero.
-  [[ "$pages" =~ ^[[:space:]]*[0-9]+[0-9[:space:]]*$ ]] || return 1
-  awk '{s+=$1} END {print s+0}' <<<"$pages"
-}
-
-bot_count() {
-  local login="$1" label
-  label=$(bot_label "$login")
-  local issue review inline total
-  issue=$(api_count "repos/$REPO/issues/$PR/comments" "$login") || issue=""
-  review=$(api_count "repos/$REPO/pulls/$PR/reviews" "$login") || review=""
-  inline=$(api_count "repos/$REPO/pulls/$PR/comments" "$login") || inline=""
-  if [ -z "$issue" ] || [ -z "$review" ] || [ -z "$inline" ]; then
-    printf "  %-9s (%-30s) UNKNOWN — an API call failed; this is not a zero\n" "$label" "$login"
-    return
-  fi
-  total=$((issue + review + inline))
-  printf "  %-9s (%-30s) total=%d  issue=%d  reviews=%d  inline=%d\n" "$label" "$login" "$total" "$issue" "$review" "$inline"
-}
-
-# A login-keyed count reads zero straight through a review posted under a fallback
-# identity, so the greptile-style review is also counted by its body marker.
-marker_count() {
-  local label="$1" marker="$2" pages
-  pages=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
-    --jq "[.[] | select((.body // \"\") | contains(\"$marker\"))] | length" 2>/dev/null) || {
-    printf "  %-9s (%-30s) UNKNOWN — an API call failed; this is not a zero\n" "$label" "body marker"
-    return
-  }
-  [[ "$pages" =~ ^[[:space:]]*[0-9]+[0-9[:space:]]*$ ]] || {
-    printf "  %-9s (%-30s) UNKNOWN — an API call failed; this is not a zero\n" "$label" "body marker"
-    return
-  }
-  printf "  %-9s (%-30s) issue=%d\n" "$label" "$marker" "$(awk '{s+=$1} END {print s+0}' <<<"$pages")"
-}
-
-echo "===== REVIEW-BOT COMMENT COUNTS (whole PR lifetime, not just at head) ====="
-for login in "${BOT_LOGINS[@]}"; do
-  bot_count "$login"
-done
-marker_count "greptile-style" "$GREPTILE_STYLE_MARKER"
-marker_count "grep-gpt" "$GREPTILE_GPT_MARKER"
-echo
-
-# Catch-all so "the named bots are clean" can never mean "nobody reviewed": a bot this
-# roster doesn't know by name still shows up here.
-echo "===== OTHER BOT AUTHORS (not counted above — check before calling a round clean) ====="
-ROSTERED=()
-for login in "${BOT_LOGINS[@]}"; do ROSTERED+=(-e "$login"); done
-AUTHORS=""
-CENSUS_OK=1
-for path in "issues/$PR/comments" "pulls/$PR/reviews" "pulls/$PR/comments"; do
-  # A dropped call must not silently shrink the list — that is the exact hidden-review
-  # failure this section exists to catch.
-  page=$(gh api "repos/$REPO/$path" --paginate --jq '.[] | .user.login' 2>/dev/null) || { CENSUS_OK=0; continue; }
-  AUTHORS+="$page"$'\n'
-done
-if [ "$CENSUS_OK" -eq 0 ]; then
-  echo "  UNKNOWN — a surface lookup failed; this is not \"no other bots\". Go look yourself."
-fi
-grep -F '[bot]' <<<"$AUTHORS" \
-  | grep -vxF "${ROSTERED[@]}" \
-  | sort | uniq -c | sort -rn \
-  | awk 'NR==1{seen=1} {printf "  %s  x%s\n", $2, $1} END {if (!seen) print "  (none seen on the surfaces that answered)"}'
-echo
-
-echo "===== UNRESOLVED BOT THREADS ====="
-if ! "$SCRIPT_DIR/list_bot_threads.sh" "$PR" --repo "$REPO" --counts; then
-  echo "  UNKNOWN — the thread lookup failed; this is not \"zero threads\"."
-fi
-echo
-
-echo "===== NEXT STEPS ====="
-echo "Coverage vs the current head (did any bot review THIS commit?):"
-echo "  $SCRIPT_DIR/bot_coverage.sh $PR --repo $REPO"
-echo "Unresolved thread bodies (for the fix loop):"
-echo "  $SCRIPT_DIR/list_bot_threads.sh $PR --repo $REPO"
-echo "All comment bodies from one or all bots:"
-echo "  $SCRIPT_DIR/fetch_pr_bot_comments.sh $PR --repo $REPO [--bot codex|claude|greptile|cursor|all]"
+echo "===== NEXT STEP ====="
+echo "Merge-readiness gate (CI green, every review thread answered):"
+echo "  $SCRIPT_DIR/ready_block.sh $PR --repo $REPO"

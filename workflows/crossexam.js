@@ -440,7 +440,7 @@ Overrides to the skill, because you run inside an automated review:
     : { note: 'blast-radius UNAVAILABLE — no result', proof: null, findings: [] })
 }
 
-// RULES: rules-compliance lens ONLY — cheap fix-up check for re-reviewing a delta after applying review/bot findings.
+// RULES: rules-compliance lens ONLY — cheap fix-up check for re-reviewing a delta after applying review findings.
 if (MODE === 'rules') {
   phase('Review')
   const rulesFindings = await rulesLensThunk()()

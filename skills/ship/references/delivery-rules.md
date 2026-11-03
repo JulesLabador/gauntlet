@@ -30,7 +30,7 @@ Worktree mode exists so the user can run several deliveries at once, one per win
 5. **Keep the worktree cheap on disk.** The checkout itself is small; build output is what fills a disk, because tools like Xcode give every folder path its own build cache (about 1 GB each).
    - Before creating the worktree, make sure `.claude/worktrees/` is ignored: if `git check-ignore -q .claude/worktrees` fails, append `.claude/worktrees/` to `$(git rev-parse --git-common-dir)/info/exclude`.
    - Point every build's output inside the worktree, at `$WORKTREE_ROOT/.build-output/`: `xcodebuild -derivedDataPath "$WORKTREE_ROOT/.build-output/DerivedData"`, and the same folder as the XcodeBuildMCP `derivedDataPath` session default. Never build into the shared default cache.
-   - When the run ends (ready to merge, or stopped), delete `$WORKTREE_ROOT/.build-output/`. Keep the checkout: a later bot round may still need it.
+   - When the run ends (ready to merge, or stopped), delete `$WORKTREE_ROOT/.build-output/`. Keep the checkout: a later CI fix may still need it.
    - **Sweep at the start of every run**, from the main checkout: for each worktree under `.claude/worktrees/` whose branch's PR is merged (`gh pr view <branch> --json state --jq .state` is `MERGED`) and whose `git status --porcelain` is empty, run `git worktree remove <path>` and `git branch -D <branch>`. Never remove a worktree with uncommitted changes or an open PR; list those in the report instead.
 
 ## Cleanup
@@ -114,7 +114,7 @@ A loop stops after a round with no new valid findings or confirmed bugs, or afte
 
 AskUserQuestion blocks the session, so batch. Append each escalation to `questions.md` (question, 2–4 options with the recommended one first, what it blocks). Keep working on everything it does not block. Ask only when no independent work is left:
 
-1. If the code is pushable, push and open (or keep) the PR as a draft with the open decisions in its body, so CI and bots run while you wait.
+1. If the code is pushable, push and open (or keep) the PR as a draft with the open decisions in its body, so CI runs while you wait.
 2. Send a PushNotification: "<feature>: N decisions need you".
 3. Ask all queued questions in one AskUserQuestion round (up to 4 per call, several calls in a row if needed). Write each in plain, high-level words: what goes wrong for a user, the options, the recommended one first. No file or code detail unless the user asks.
 4. Log each answer in `decisions.md`, apply it, and resume from `state.md`.

@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to a merge-ready PR unattended — implement, QA loop, local review loop, PR, CI and bot loop, final pass — and stop only for decisions the spec does not settle. Also takes a plain bug description instead of a spec. Only runs when the user types /ship; never invoke it on your own inference.
+description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to a merge-ready PR unattended — implement, QA loop, local review loop, PR, CI, final pass — and stop only for decisions the spec does not settle. Also takes a plain bug description instead of a spec. Only runs when the user types /ship; never invoke it on your own inference.
 argument-hint: "<path to spec .md> | <bug description>"
 disable-model-invocation: true
 ---
@@ -62,9 +62,9 @@ When a check fails, send the gaps, each with file:line and what the spec expects
 
 Run the `gauntlet:e2e` skill with args `--state <abs state folder> <spec path>`. It tests every Acceptance item live, fixes confirmed bugs with mutation-checked tests, checks the proof files, and writes `qa.md` in the state folder. Escalations it queues go in this run's `questions.md`. When it returns, continue here.
 
-## Step 3: Review, PR, CI and bots
+## Step 3: Review, PR and CI
 
-Run the `gauntlet:review` skill with args `--state <abs state folder> <spec path>`. It runs the local review loop, pushes and opens the PR, then runs the CI and bot loop, using this run's `ledger.md`, `decisions.md` and `questions.md`. When it returns, continue here.
+Run the `gauntlet:review` skill with args `--state <abs state folder> <spec path>`. It runs the local review loop, pushes and opens the PR, then gets CI green, using this run's `ledger.md`, `decisions.md` and `questions.md`. When it returns, continue here.
 
 ## Step 4: Final pass
 
@@ -73,7 +73,7 @@ Run `gauntlet:e2e` with args `--state <abs state folder> --final <spec path>` (w
 ## Step 5: Done
 
 Ping "ready to merge" only when all of these hold; otherwise escalate what is missing:
-- `${CLAUDE_PLUGIN_ROOT}/skills/pr-review-wait/scripts/ready_block.sh` exits 0 (CI green, every bot thread answered).
+- `${CLAUDE_PLUGIN_ROOT}/skills/pr-review-wait/scripts/ready_block.sh` exits 0 (CI green, every review thread answered).
 - Every fixed bug has a mutation-checked test.
 - `processes.md` has no line still marked `running`, and the **Cleanup** check finds nothing this run left behind.
 - The final `gauntlet:e2e` run returned done: every Acceptance item passed live with checked proof, and each UI surface has a walkthrough video (`qa.md`).

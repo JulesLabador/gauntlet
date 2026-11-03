@@ -1,6 +1,6 @@
 # gauntlet
 
-Takes a feature from an agreed spec to a merge-ready pull request, with as little of your time as possible. It writes the code, proves it works live with screenshots and videos, runs several independent code reviewers, opens the PR, and answers the review bots. It stops only for decisions the spec does not settle. Merging stays with you.
+Takes a feature from an agreed spec to a merge-ready pull request, with as little of your time as possible. It writes the code, proves it works live with screenshots and videos, runs several independent code reviewers, opens the PR, and gets CI green. It stops only for decisions the spec does not settle. Merging stays with you.
 
 Works in **Claude Code** and **Codex**.
 
@@ -58,12 +58,12 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 |---|---|---|
 | `grill` | Questions you about a plan until every decision is settled, then writes the spec. | your idea, in words |
 | `grill-lite` | One round of questions on a small change, then a short spec. | your idea, in words |
-| `ship` | The whole run: spec → code → live QA → review → PR → CI and bots → ready to merge. | a spec path, or a bug description |
-| `ship-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → one CI and bot round. For small changes. | a spec path, or a description of the change |
+| `ship` | The whole run: spec → code → live QA → review → PR → CI → ready to merge. | a spec path, or a bug description |
+| `ship-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. For small changes. | a spec path, or a description of the change |
 | `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path]` |
-| `review` | Commits the branch, runs a review loop that fixes real bugs, opens the PR, and handles CI and bots. | `[spec path or what the branch should do]` |
+| `review` | Commits the branch, runs a review loop that fixes real bugs, opens the PR, and gets CI green. | `[spec path or what the branch should do]` |
 | `crossexam` | One review of a diff by several independent reviewers — including a spec check, and with `--max` in Claude Code a proof of the change's safety by running real code — deduplicated, checked and sorted by a lead reviewer. Changes nothing. | `[branch, SHA, "last N commits", or empty for uncommitted] [--rules \| --shallow \| --max] [--spec <path>]` |
-| `pr-review-wait` | Waits for CI, then fixes or answers every review-bot comment on a PR. | `<PR number or URL>` |
+| `pr-review-wait` | Waits for CI, fixes what fails, and answers any review comment a person left. | `<PR number or URL>` |
 | `write-tests` | Picks the cheapest test that proves a behaviour (unit first, UI tests only for what a running UI alone shows) and writes it on fakes: no real accounts, backend or live data. The other skills follow it whenever they write a test. | what you're testing, or a slow suite |
 
 In Claude Code, `ship`, `ship-lite`, `grill` and `grill-lite` run only when you call them. The other skills, and in Codex all nine, can also start on their own when your request matches them.
@@ -112,12 +112,12 @@ Every Acceptance item starts with the surface where it is tested: `[api]`, `[web
 2. Writes the code and tests, in small commits: code first, then tests, then docs.
 3. Runs `e2e`: a tester agent per surface checks every Acceptance item live; a skeptic agent re-runs each reported bug to rule out false alarms; confirmed bugs get a fix and a test, and the round repeats (up to 5 rounds).
 4. Runs `review`: crossexam (which includes mattpocock code-review) and ponytail-review in parallel; each finding is checked against the code, then fixed, dismissed with a reason, or saved as a question for you (up to 5 rounds). Then it pushes and opens the PR.
-5. Waits for CI and the review bots, and fixes or answers every bot comment.
+5. Waits for CI and fixes what fails.
 6. Does a final pass: one more QA round with a walkthrough video per UI surface, and one more full review.
 
 **3. Answer questions, if any.** When a choice is not settled by the spec (a changed API shape, a database migration, a new dependency), it keeps working on everything else, opens the PR as a draft with the question in it, and asks you once with all questions together. Your answers go into the decisions log and the run continues.
 
-**4. Merge.** When everything holds, it posts the full report at the top of the PR body. The report covers every decision with its alternatives and reasons, each Acceptance item with its proof, and the CI and bot state. It then marks the PR ready and tells you "ready to merge". Read it, check the evidence, merge.
+**4. Merge.** When everything holds, it posts the full report at the top of the PR body. The report covers every decision with its alternatives and reasons, each Acceptance item with its proof, and the CI state. It then marks the PR ready and tells you "ready to merge". Read it, check the evidence, merge.
 
 Where things are while it runs:
 
@@ -133,7 +133,7 @@ You don't need the full run:
 /gauntlet:crossexam main --shallow            # quick review of the branch vs main
 /gauntlet:e2e .specs/csv-export.md            # prove an already-written branch works
 /gauntlet:review                              # take a finished branch to a reviewed PR
-/gauntlet:pr-review-wait 123                  # get PR #123 through CI and the bots
+/gauntlet:pr-review-wait 123                  # get PR #123 through CI
 /gauntlet:ship "Saving a report with an emoji title crashes the page"   # bug fix
 /gauntlet:ship-lite "Delete failed uploads after 30 days"                # small change, one pass per stage
 ```

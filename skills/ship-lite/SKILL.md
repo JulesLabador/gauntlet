@@ -1,6 +1,6 @@
 ---
 name: ship-lite
-description: Take a small change from a spec or a one-line description to an open PR in a single pass — implement with tests, one live check of each Acceptance item, one shallow review, PR, one CI and bot round. Only runs when the user types /ship-lite; never invoke it on your own inference.
+description: Take a small change from a spec or a one-line description to an open PR in a single pass — implement with tests, one live check of each Acceptance item, one shallow review, PR, CI green. Only runs when the user types /ship-lite; never invoke it on your own inference.
 argument-hint: "<path to spec .md> | <description of the change or bug>"
 disable-model-invocation: true
 ---
@@ -38,10 +38,10 @@ Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js",
 
 Fix each **act on** finding you confirm in the code, with a test when it is a behaviour bug, and commit. Escalations per **Fix or escalate** join the Step 5 list. **Consider** and **noted** findings go in the report, unfixed.
 
-## Step 5: PR, CI and bots
+## Step 5: PR and CI
 
-Push (fix what pre-push hooks report; never `--no-verify`) and open the PR with `gh pr create` per the repo's PR rules: a short summary, the Acceptance items with their proof paths, and any escalations under "Open decisions", as a **draft** if there are any. Then run `gauntlet:pr-review-wait` for **one** round.
+Push (fix what pre-push hooks report; never `--no-verify`) and open the PR with `gh pr create` per the repo's PR rules: a short summary, the Acceptance items with their proof paths, and any escalations under "Open decisions", as a **draft** if there are any. Then run `gauntlet:pr-review-wait` once.
 
 ## Step 6: Report
 
-In chat, in plain words: what changed, each Acceptance item with pass or fail and its proof path, review findings fixed and left, CI and bot state, the PR link. Ask the open decisions in one AskUserQuestion round.
+In chat, in plain words: what changed, each Acceptance item with pass or fail and its proof path, review findings fixed and left, CI state, the PR link. Ask the open decisions in one AskUserQuestion round.
