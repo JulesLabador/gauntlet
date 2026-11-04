@@ -73,7 +73,8 @@ def build(root: Path, manifest: list[dict]) -> str:
     body = "".join((f"<h2>{html.escape(g)}</h2>" if g != "." else "") + "".join(cards) for g, cards in groups.items())
     if rest:
         body += "<h2>Not described</h2>" + "".join(card(root, e) for e in rest)
-    return PAGE.replace("{title}", html.escape(next((p.parent.name for p in [root, *root.parents] if p.name == "evidence"), root.parent.name)))  # the feature slug in .context/ship/<slug>/evidence.replace("{count}", str(len(described) + len(rest))).replace("{body}", body)
+    # title: the feature slug from .context/ship/<slug>/evidence
+    return PAGE.replace("{title}", html.escape(next((p.parent.name for p in [root, *root.parents] if p.name == "evidence"), root.parent.name))).replace("{count}", str(len(described) + len(rest))).replace("{body}", body)
 
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -100,5 +101,7 @@ if __name__ == "__main__":
         for e in json.loads(m.read_text())
     ]
     out = root / "index.html"
-    out.write_text(build(root, manifest))
+    page = build(root, manifest)
+    assert not any(k in page for k in ("{title}", "{count}", "{body}")), "page template left unfilled"
+    out.write_text(page)
     print(out)
