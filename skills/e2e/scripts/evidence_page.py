@@ -4,7 +4,9 @@ and numbered boxes over the parts that matter.
 
 usage: evidence_page.py <evidence dir>   writes <dir>/index.html and prints its path.
 
-Reads every images.json under the dir: a JSON list of {"path", "look_for", "marks": [{"x", "y", "w", "h", "note"}]}.
+Reads every images.json under the dir: a JSON list of {"path", "look_for", "marks": [{"x", "y", "w", "h", "note"}]},
+plus optional "item" (the Acceptance item, used as the heading), "result" (pass|fail|skipped) and "context"
+(a few plain sentences under the image: what the item means for the user and any caveat). Cards keep file order.
 `path` is relative to that images.json's folder; mark boxes are in the image's own pixels. Images no
 images.json describes are still shown, under "Not described"."""
 import base64, html, json, struct, sys
@@ -48,11 +50,16 @@ def card(root: Path, entry: dict) -> str:
         svg = f'<svg viewBox="0 0 {w} {h}" preserveAspectRatio="none">{boxes}</svg>'
     notes = "".join(f"<li>{html.escape(m['note'])}</li>" for m in marks)
     look = html.escape(entry.get("look_for") or "No description was recorded for this image.")
+    result = entry.get("result", "")
+    head = html.escape(entry.get("item") or entry["path"]) + (f' <span class="{html.escape(result)}">{html.escape(result)}</span>' if result else "")
+    context = f'<p class="ctx">{html.escape(entry["context"])}</p>' if entry.get("context") else ""
     return (
-        f'<article><h3>{html.escape(entry["path"])}</h3><p class="look">{look}</p>'
+        f'<article><h3>{head}</h3>'
         f'<figure><img src="data:{mime};base64,{base64.b64encode(data).decode()}" alt="{html.escape(entry["path"])}">{svg}</figure>'
+        f'<p class="look">{look}</p>'
         + (f"<ol>{notes}</ol>" if notes else "")
-        + "</article>"
+        + context
+        + f'<p class="file">{html.escape(entry["path"])}</p></article>'
     )
 
 
@@ -61,12 +68,12 @@ def build(root: Path, manifest: list[dict]) -> str:
     on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.suffix.lower() in IMAGE)
     rest = [{"path": p} for p in on_disk if p not in described]
     groups: dict[str, list[str]] = {}
-    for e in sorted(described.values(), key=lambda e: e["path"]):
+    for e in described.values():  # testers' order: the order they appended to images.json
         groups.setdefault(str(Path(e["path"]).parent), []).append(card(root, e))
-    body = "".join(f"<h2>{html.escape(g)}</h2>" + "".join(cards) for g, cards in groups.items())
+    body = "".join((f"<h2>{html.escape(g)}</h2>" if g != "." else "") + "".join(cards) for g, cards in groups.items())
     if rest:
         body += "<h2>Not described</h2>" + "".join(card(root, e) for e in rest)
-    return PAGE.replace("{title}", html.escape(root.parent.name)).replace("{count}", str(len(described) + len(rest))).replace("{body}", body)
+    return PAGE.replace("{title}", html.escape(next((p.parent.name for p in [root, *root.parents] if p.name == "evidence"), root.parent.name)))  # the feature slug in .context/ship/<slug>/evidence.replace("{count}", str(len(described) + len(rest))).replace("{body}", body)
 
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -76,13 +83,13 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 body{margin:0;padding:24px 16px 64px;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif}
 main{max-width:1100px;margin:auto}h1{margin:0 0 4px}h2{margin:40px 0 12px;font-size:18px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .sub{color:var(--muted);margin:0}article{background:var(--card);border-radius:12px;padding:16px;margin:0 0 20px}
-h3{margin:0 0 6px;font:600 13px ui-monospace,monospace;color:var(--muted)}.look{margin:0 0 12px;font-size:16px}
-figure{position:relative;margin:0;display:inline-block;max-width:100%}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+h3{margin:0 0 12px;font-size:17px}h3 span{font-size:12px;text-transform:uppercase;padding:2px 8px;border-radius:6px;margin-left:6px;background:var(--line)}h3 .pass{background:#1f7a3a;color:#fff}h3 .fail{background:var(--mark);color:#fff}\n.look{margin:12px 0 0;font-size:16px;font-weight:600}.ctx{margin:10px 0 0;color:var(--muted)}.file{margin:10px 0 0;font:12px ui-monospace,monospace;color:var(--muted)}
+figure{position:relative;margin:0;display:block;width:fit-content;max-width:min(100%,420px)}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 rect{fill:none;stroke:var(--mark);stroke-width:4;vector-effect:non-scaling-stroke}circle{fill:var(--mark)}
 text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:system-ui,sans-serif}
 ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark);font-weight:700}
-</style></head><body><main><h1>Evidence: {title}</h1><p class="sub">{count} images. Red boxes mark what to check; the numbered notes under each image explain them. Videos are in the folder.</p>{body}</main></body></html>"""
+</style></head><body><main><h1>Evidence: {title}</h1><p class="sub">{count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are in the folder.</p>{body}</main></body></html>"""
 
 
 if __name__ == "__main__":
