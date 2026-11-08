@@ -1,7 +1,6 @@
 ---
 name: grill-lite
 description: One round of questions on a small change, then a short .specs/<feature>.md that /gauntlet:ship-lite and /gauntlet:ship accept.
-disable-model-invocation: true
 ---
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
 
