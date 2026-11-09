@@ -106,6 +106,10 @@ Fix without asking when the finding is a confirmed bug, or the spec (Decisions, 
 - dismissing a real P0 or P1
 - two reviewers disagreeing on what the code should do
 
+## Implementer agents
+
+Every subagent that writes code (the implementer in /ship Step 1, a fix implementer in any round) is started with `model: "opus"` and `effort: "medium"`. The checker session keeps its own model. A running agent cannot be re-pinned: let it finish its in-flight commit, then start the next one pinned.
+
 ## Stop rules
 
 A loop stops after a round with no new valid findings or confirmed bugs, or after **5 rounds**. Hitting the cap escalates as "not converging" with the open items. A finding the ledger says was fixed coming back escalates at once.

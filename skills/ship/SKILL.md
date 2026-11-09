@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Carry one spec from approved to merge-ready without the user watching. The user is pinged for two things only: a decision the spec does not settle, and "ready to merge". Merging is theirs.
 
-Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
+Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
 Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail`, `mattpocock-skills` and `pstack`, which the plugin declares; if one is missing, stop and say which.
 
@@ -36,7 +36,7 @@ The subagent then writes a test that fails because of the bug and commits it wit
 
 ### Brief the subagent
 
-Start a fresh agent with the Agent tool. It sees none of this session, so the brief carries everything:
+Start a fresh agent with the Agent tool, pinned per **Implementer agents** in the shared rules. It sees none of this session, so the brief carries everything:
 - The worktree root and branch as absolute paths, and that it works only there.
 - The spec path, this skill's `references/delivery-rules.md` (it follows **Commit discipline** and **Fix or escalate**), and the repo's `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` files it must read.
 - Every fact you already gathered (file:line) and every decision already settled, including bug mode's root cause.
