@@ -27,28 +27,37 @@ Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflo
 
 ## Step 1: Implement
 
-One implementation subagent writes the code; this session is the checker. The checker's context stays clear for QA and review, and it judges the work cold, the way a reviewer would.
+Implementation subagents write the code; this session is the checker. The checker's context stays clear for QA and review, and it judges the work cold, the way a reviewer would.
+
+### Plan the split
+
+Use one implementer by default. Use two or three when the spec splits into **slices**: parts that own disjoint files and can each pass build and tests without another slice's unwritten code (for example a backend slice and a frontend slice that meet at a contract the spec already fixes). Shared groundwork that every slice depends on (a migration, schema, shared types) is a **foundation**: one implementer builds and commits it first, then the slices fan out from that commit. Never more than three implementers at once; the machine is short on RAM and disk.
+
+For each slice, write down before launching: the files and folders it owns, the interfaces it consumes from other slices, and its Acceptance items. Log the split and why in `decisions.md`. Bug mode always uses one implementer.
+
+Each extra slice gets its own worktree, so commits, indexes and test runs never collide: `git worktree add "$WORKTREE_ROOT/../<worktree name>-<slice>" -b <branch>-<slice> <branch>` (after the foundation commit, if any), plus its own dependency install. Log each in `processes.md` as `slice worktree`.
 
 **Bug mode.** If the spec has a `## Bug` section (written by you from a bug description, or by `/gauntlet:grill`) (repro steps, expected vs actual), do this yourself first:
 1. Reproduce the bug live on its surface and save the evidence under `<evidence folder>/before/`. If it will not reproduce, stop and ask with what you tried; never fix a bug you could not see.
 2. Find the root cause and log it in `decisions.md`. If the right fix is a design choice (two reasonable behaviours, or a change to a contract), escalate it.
 The subagent then writes a test that fails because of the bug and commits it with the fix, at the root cause rather than where the symptom shows. The Acceptance items must include the repro, so the QA loop proves it no longer happens.
 
-### Brief the subagent
+### Brief the subagents
 
-Start a fresh agent with the Agent tool, pinned per **Implementer agents** in the shared rules. It sees none of this session, so the brief carries everything:
-- The worktree root and branch as absolute paths, and that it works only there.
+Start each implementer as a fresh agent with the Agent tool, pinned per **Implementer agents** in the shared rules, all slices in the same turn. It sees none of this session, so the brief carries everything:
+- Its worktree root and branch as absolute paths, and that it works only there.
+- When split: its slice, the files it owns, the files other slices own (read-only for it), and the interfaces it consumes. Needing to edit a file outside its slice is a fork it reports instead of making the edit.
 - The spec path, this skill's `references/delivery-rules.md` (it follows **Commit discipline** and **Fix or escalate**), and the repo's `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` files it must read.
 - Every fact you already gathered (file:line) and every decision already settled, including bug mode's root cause.
 - The build and test commands, with build output inside the worktree per **Worktree tripwire** step 5.
 - Forks: where the spec's Decisions answer, follow them. Where an unanswered fork falls under **Fix or escalate**'s escalate list, it builds everything that does not depend on it and reports the question; it never asks the user itself.
 - Its report: commits (sha and subject), every judgement call with the four facts of **Report rules**, the exact test and build commands with pass counts, anything not done or not verified, and every process it started and whether it stopped it.
 
-Wait for its completion notification; never predict its result.
+Wait for every completion notification; never predict a result.
 
-### Verify its work
+### Verify their work
 
-Treat the report as claims to check. The step is done when all of these hold on your own checks:
+When split, first integrate: merge each slice branch into the run branch in turn (`mattpocock-skills:resolving-merge-conflicts` on any conflict), then remove each slice worktree and branch and mark it `stopped` in `processes.md`. Then treat every report as claims to check against the combined branch. The step is done when all of these hold on your own checks:
 1. **Spec.** Read the whole diff since the branch's base. Every Decision is honoured, nothing from Out of scope was built, and every Acceptance item has code that serves it.
 2. **Rules.** The diff follows the repo's rule files, including any review gate they require.
 3. **Green.** You reran the build and tests yourself and they pass.
@@ -56,7 +65,7 @@ Treat the report as claims to check. The step is done when all of these hold on 
 5. **Mutation.** Every test that backs a bug fix is mutation-checked: revert the fix with a targeted edit (never `git stash`, never a broad `sed`), confirm the test fails, restore the fix.
 6. **Logs.** Its judgement calls are in `decisions.md`, its escalations in `questions.md`, its processes in `processes.md`, and anything it left running is stopped per **Cleanup**.
 
-When a check fails, send the gaps, each with file:line and what the spec expects, to the same subagent with SendMessage so it keeps its context, then verify again. Three rounds that still fail a check escalate as "not converging".
+When a check fails, send the gaps, each with file:line and what the spec expects, to the subagent whose slice owns those files with SendMessage so it keeps its context, then verify again. Three rounds that still fail a check escalate as "not converging".
 
 ## Step 2: QA loop
 
