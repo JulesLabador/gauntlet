@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Build one self-contained HTML page of every image in an evidence folder, each with what to look for
-and numbered boxes over the parts that matter.
+"""Build one self-contained HTML page of the final result: every image in the evidence folder's last
+round-N folder, each with what to look for and numbered boxes over the parts that matter. Earlier rounds
+and bug repros (before/) stay in the folder but off the page.
 
 usage: evidence_page.py <evidence dir>   writes <dir>/index.html and prints its path.
 
@@ -90,17 +91,19 @@ svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflo
 rect{fill:none;stroke:var(--mark);stroke-width:4;vector-effect:non-scaling-stroke}circle{fill:var(--mark)}
 text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:system-ui,sans-serif}
 ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark);font-weight:700}
-</style></head><body><main><h1>Evidence: {title}</h1><p class="sub">{count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are in the folder.</p>{body}</main></body></html>"""
+</style></head><body><main><h1>Evidence: {title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are in the folder.</p>{body}</main></body></html>"""
 
 
 if __name__ == "__main__":
-    root = Path(sys.argv[1]).resolve()
+    out_dir = Path(sys.argv[1]).resolve()
+    rounds = sorted((d for d in out_dir.glob("round-*") if d.is_dir() and d.name[6:].isdigit()), key=lambda d: int(d.name[6:]))
+    root = rounds[-1] if rounds else out_dir
     manifest = [
         {**e, "path": str((m.parent / e["path"]).relative_to(root))}
         for m in sorted(root.rglob("images.json"))
         for e in json.loads(m.read_text())
     ]
-    out = root / "index.html"
+    out = out_dir / "index.html"
     page = build(root, manifest)
     assert not any(k in page for k in ("{title}", "{count}", "{body}")), "page template left unfilled"
     out.write_text(page)
