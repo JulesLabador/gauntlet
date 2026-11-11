@@ -6,7 +6,9 @@ disable-model-invocation: true
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
 
 
-1. Call the Skill tool with `mattpocock-skills:grilling` (the full name, never bare "grilling") and follow it. One override: ask each round through AskUserQuestion (`mcp__conductor__AskUserQuestion` in Conductor), the recommended option first, instead of a prose list.
+1. Call the Skill tool with `mattpocock-skills:grilling` (the full name, never bare "grilling") and follow it, with two overrides:
+   - **Ask** each round through AskUserQuestion (`mcp__conductor__AskUserQuestion` in Conductor), the recommended option first, instead of a prose list.
+   - **Mockup** every decision whose options change what a person sees or does (a screen, a flow, an empty, loading or error state, a layout), before asking it: one self-contained HTML file that shows each option side by side, labelled as in the question, styled like the product, with the recommended one marked. Save it as `.context/grill/<feature>/<decision>.html` (if `git check-ignore -q .context` fails, append `.context/` to `$(git rev-parse --git-common-dir)/info/exclude`), `open` it, and name the file in the question. A decision about mechanics alone (an API shape, a dependency, a data model) is asked in words.
 
 2. Once the user confirms, write `.specs/<feature>.md` with these exact headings. No synonyms: /ship matches them literally.
    - `## Decisions`: one numbered line per settled decision, with its reason.
