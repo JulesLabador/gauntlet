@@ -122,6 +122,7 @@ Every Acceptance item starts with the surface where it is tested: `[api]`, `[web
 Where things are while it runs:
 
 - **Evidence** (screenshots, videos, logs): `<repo>/.context/ship/<slug>/evidence/`. It is kept out of git. When QA ends, `index.html` there opens for you: every screenshot on one page, each with what to look for and numbered boxes on the parts that matter. Videos stay in the folder, which opens too.
+- **Briefing**: at the end of every run, ready or not, the same `index.html` opens with a briefing on top: what changed, how it works end to end, what only you can do, the decisions made, what is verified and what isn't, follow-ups and links (PR, ticket, walkthrough videos). The evidence follows below it.
 - **Run state** (step, round, findings ledger, decisions, open questions): `.git/ship/<slug>/`. If a session dies, run the same command again and it resumes from there.
 
 ### Smaller jobs

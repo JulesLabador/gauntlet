@@ -5,6 +5,16 @@ and bug repros (before/) stay in the folder but off the page.
 
 usage: evidence_page.py <evidence dir>   writes <dir>/index.html and prints its path.
 
+An optional <dir>/briefing.json puts a briefing above the evidence: the overview a reader needs before
+the proof. Keys, each optional except "summary":
+  "summary": str, "status": [{"label", "value"}],
+  "actions": [{"when", "title", "text"}]   steps only the user can take, in order,
+  "changes": [{"title", "text"}]           what changed for the user,
+  "how_it_works": [str]                    the flow end to end, one plain step per entry,
+  "decisions": [{"decision", "why"}], "verified": [str], "not_verified": [str],
+  "followups": [{"title", "text"}], "links": [{"label", "url"}].
+Every video in the last round folder is linked under the briefing.
+
 Reads every images.json under the dir: a JSON list of {"path", "look_for", "marks": [{"x", "y", "w", "h", "note"}]},
 plus optional "item" (the Acceptance item, used as the heading), "result" (pass|fail|skipped) and "context"
 (a few plain sentences under the image: what the item means for the user and any caveat). Cards keep file order.
@@ -13,6 +23,7 @@ images.json describes are still shown, under "Not described"."""
 import base64, html, json, struct, sys
 from pathlib import Path
 
+VIDEO = {".mp4", ".mov", ".webm"}
 IMAGE = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
 
 
@@ -64,14 +75,43 @@ def card(root: Path, entry: dict) -> str:
     )
 
 
-def build(root: Path, manifest: list[dict]) -> str:
+def esc(value) -> str:
+    return html.escape(str(value))
+
+
+def briefing(data: dict, videos: list[str]) -> str:
+    def items(key: str, render) -> str:
+        return "".join(render(x) for x in data.get(key) or [])
+
+    def section(title: str, inner: str, cls: str = "") -> str:
+        return f'<section class="brief {cls}"><h2>{title}</h2>{inner}</section>' if inner else ""
+
+    status = items("status", lambda x: f'<span class="pill"><b>{esc(x["label"])}</b> {esc(x["value"])}</span>')
+    out = f'<p class="summary">{esc(data["summary"])}</p>' + (f'<div class="pills">{status}</div>' if status else "")
+    out += section("What you need to do", items("actions", lambda x: f'<div class="row"><span class="when">{esc(x.get("when", ""))}</span><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'), "act")
+    out += section("What changed", items("changes", lambda x: f'<div class="tile"><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div>'), "grid")
+    steps = items("how_it_works", lambda x: f"<li>{esc(x)}</li>")
+    out += section("How it works", f"<ol class='flow'>{steps}</ol>" if steps else "")
+    rows = items("decisions", lambda x: f'<tr><td>{esc(x["decision"])}</td><td>{esc(x.get("why", ""))}</td></tr>')
+    out += section("Decisions", f"<table>{rows}</table>" if rows else "")
+    ok = items("verified", lambda x: f"<li>{esc(x)}</li>")
+    gap = items("not_verified", lambda x: f"<li>{esc(x)}</li>")
+    out += section("Verified, and not", (f'<h3 class="ok">Verified</h3><ul>{ok}</ul>' if ok else "") + (f'<h3 class="gap">Not verified</h3><ul>{gap}</ul>' if gap else ""))
+    out += section("Follow-ups", items("followups", lambda x: f'<div class="row"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
+    links = items("links", lambda x: f'<li><a href="{esc(x["url"])}">{esc(x["label"])}</a></li>')
+    links += "".join(f'<li><a href="{esc(v)}">Walkthrough video: {esc(Path(v).name)}</a></li>' for v in videos)
+    out += section("Links", f"<ul>{links}</ul>" if links else "")
+    return out + "<h2 class='evidence'>Evidence</h2>"
+
+
+def build(root: Path, manifest: list[dict], brief: str = "") -> str:
     described = {e["path"]: e for e in manifest if (root / e["path"]).is_file()}
     on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.suffix.lower() in IMAGE)
     rest = [{"path": p} for p in on_disk if p not in described]
     groups: dict[str, list[str]] = {}
     for e in described.values():  # testers' order: the order they appended to images.json
         groups.setdefault(str(Path(e["path"]).parent), []).append(card(root, e))
-    body = "".join((f"<h2>{html.escape(g)}</h2>" if g != "." else "") + "".join(cards) for g, cards in groups.items())
+    body = brief + "".join((f"<h2>{html.escape(g)}</h2>" if g != "." else "") + "".join(cards) for g, cards in groups.items())
     if rest:
         body += "<h2>Not described</h2>" + "".join(card(root, e) for e in rest)
     # title: the feature slug from .context/ship/<slug>/evidence
@@ -79,7 +119,7 @@ def build(root: Path, manifest: list[dict]) -> str:
 
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Evidence: {title}</title><style>
+<title>{title}</title><style>
 :root{--bg:#fff;--fg:#1a1a1a;--muted:#5c5c5c;--card:#f4f4f2;--mark:#e5322d;--line:#ddd}
 @media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--muted:#a8a8a8;--card:#1f1f1f;--mark:#ff5a52;--line:#333}}
 body{margin:0;padding:24px 16px 64px;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif}
@@ -91,7 +131,14 @@ svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflo
 rect{fill:none;stroke:var(--mark);stroke-width:4;vector-effect:non-scaling-stroke}circle{fill:var(--mark)}
 text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:system-ui,sans-serif}
 ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark);font-weight:700}
-</style></head><body><main><h1>Evidence: {title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are in the folder.</p>{body}</main></body></html>"""
+.summary{font-size:17px;margin:16px 0 12px}.pills{display:flex;flex-wrap:wrap;gap:8px}.pill{background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px}
+.brief h3{margin:0 0 4px;font-size:15px}.brief p{margin:0}.row{display:flex;gap:12px;background:var(--card);border-radius:12px;padding:14px 16px;margin:0 0 10px}
+.when{flex-shrink:0;font-size:12px;font-weight:700;color:var(--mark);min-width:96px;padding-top:2px}
+.grid{display:block}.grid h2+.tile,.tile{display:inline-block;vertical-align:top;width:calc(50% - 6px);box-sizing:border-box;background:var(--card);border-radius:12px;padding:14px 16px;margin:0 8px 10px 0}.tile:nth-of-type(2n){margin-right:0}
+.flow li::marker{color:var(--fg)}table{width:100%;border-collapse:collapse}td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{width:38%;font-weight:600;padding-right:12px}tr:first-child td{border-top:none}
+.ok{color:#1f7a3a}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
+@media (max-width:700px){.tile{width:100%;margin-right:0}}
+</style></head><body><main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under the briefing and sit in the folder.</p>{body}</main></body></html>"""
 
 
 if __name__ == "__main__":
@@ -103,8 +150,11 @@ if __name__ == "__main__":
         for m in sorted(root.rglob("images.json"))
         for e in json.loads(m.read_text())
     ]
+    brief_file = out_dir / "briefing.json"
+    videos = sorted(str(p.relative_to(out_dir)) for p in root.rglob("*") if p.suffix.lower() in VIDEO)
+    brief = briefing(json.loads(brief_file.read_text()), videos) if brief_file.is_file() else ""
     out = out_dir / "index.html"
-    page = build(root, manifest)
+    page = build(root, manifest, brief)
     assert not any(k in page for k in ("{title}", "{count}", "{body}")), "page template left unfilled"
     out.write_text(page)
     print(out)
