@@ -1,7 +1,6 @@
 ---
 name: grill
 description: Grill a plan with Matt Pocock's grilling skill, then write the .specs/<feature>.md that /gauntlet:ship requires.
-disable-model-invocation: true
 ---
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
 
