@@ -57,7 +57,7 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 | Skill | What it does | Arguments |
 |---|---|---|
 | `grill` | Questions you about a plan until every decision is settled, then writes the spec. | your idea, in words |
-| `grill-lite` | One round of questions on a small change, then a short spec. | your idea, in words |
+| `grill-lite` | Up to three rounds of questions on a small change, then a tight spec. | your idea, in words |
 | `ship` | The whole run: spec → code → live QA → review → PR → CI → ready to merge. | `<spec path \| bug description> [--testers 2]` |
 | `ship-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. For small changes. | a spec path, or a description of the change |
 | `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path] [--testers 2]` |
