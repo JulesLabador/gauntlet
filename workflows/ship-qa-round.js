@@ -2,13 +2,40 @@ export const meta = {
   name: 'ship-qa-round',
   description: 'One /ship QA round: test each surface live against the spec Acceptance items, then have a skeptic re-run every reported bug',
   phases: [
-    { title: 'Test', detail: 'one tester per surface' },
+    { title: 'Test', detail: 'one tester per surface, or two splitting its items' },
     { title: 'Skeptic', detail: 'reproduce each reported bug from scratch' },
   ],
 }
 
-// args: { surfaces: [{ surface, items, reason }], specPath, round, final, evidenceDir, repo }
+// args: { surfaces: [{ surface, items, reason }], specPath, round, final, evidenceDir, repo, testersPerSurface (2 splits non-final rounds) }
 const { surfaces, specPath, round, final, evidenceDir, repo } = args
+// A final round records one walkthrough video per surface, which needs every item in one tester's hands.
+const split = !final && args.testersPerSurface === 2
+const testers = surfaces.flatMap(s => {
+  const of = split && s.items.length > 1 ? 2 : 1
+  return Array.from({ length: of }, (_, k) => ({
+    ...s,
+    number: k + 1,
+    of,
+    items: s.items.filter((_, i) => i % of === k),
+    othersItems: s.items.filter((_, i) => i % of !== k),
+  }))
+})
+const testerLabel = t => (t.of > 1 ? `${t.surface} t${t.number}` : t.surface)
+const evidenceFolder = t => `${evidenceDir}/round-${round}/${t.surface}${t.of > 1 ? `/t${t.number}` : ''}`
+const SHARED_STACK = `Other agents are testing on this machine right now against one shared app. The app, its stack and its database are already running: use them, leave every server, stack and database as you found it, and if the app is down, set blocked.`
+const lane = (name, scratch) => `Put "${name}" in the name of every record you create, and read, change or delete only records carrying that name. A clean state means fresh records of your own. Keep scratch files under ${scratch}/. Launch your own browser instance and close only the ones you launched.`
+const coordination = t =>
+  !split
+    ? ''
+    : t.of === 1
+      ? `\n\n${SHARED_STACK}\n${lane(`QA-${t.surface}`, `/tmp/qa-${t.surface}`)}`
+      : `
+
+${SHARED_STACK}
+You are tester ${t.number} of ${t.of} on this surface. Test only your items above; the other tester owns these: ${t.othersItems.map(i => `"${i}"`).join('; ')}
+${lane(`QA-${t.surface}-t${t.number}`, `/tmp/qa-${t.surface}-t${t.number}`)}
+${t.number === 1 ? 'You also own the extra adversarial pass below.' : 'Tester 1 owns the extra adversarial pass below; spend your time on your items.'}`
 
 const REPORT = {
   type: 'object',
@@ -59,44 +86,44 @@ const enforceVisual = (surface, items) =>
     : items
 
 const results = await pipeline(
-  surfaces,
+  testers,
   s =>
     agent(
       `Adversarially QA the ${s.surface} surface of the branch in ${repo}. Spec: ${specPath}.
 Why this surface: ${s.reason}
 
 Acceptance items to prove live:
-${s.items.length ? s.items.map(i => `- ${i}`).join('\n') : '- (none tagged; test the user flows the diff touches)'}
+${s.items.length ? s.items.map(i => `- ${i}`).join('\n') : '- (none tagged; test the user flows the diff touches)'}${coordination(s)}
 
 How to test: use the repo's own run and test instructions (CLAUDE.md, AGENTS.md, README). If a listed skill drives this kind of surface, use it. Otherwise drive web UIs with the browser tools, iOS with the simulator tools, and CLIs and APIs directly.
 Also try edge inputs, sign-out or session expiry mid-flow, offline and timeouts, and concurrency where the change has any.
 
-For each item record pass, fail or skipped, with evidence: one file path saved under ${evidenceDir}/round-${round}/${s.surface}/, and in shows one sentence on what that file shows a reader. For a fail, write exact repro steps.
+For each item record pass, fail or skipped, with evidence: one file path saved under ${evidenceFolder(s)}/, and in shows one sentence on what that file shows a reader. For a fail, write exact repro steps.
 ${UI_SURFACES.includes(s.surface) ? 'This surface has a UI: evidence must be a screenshot (.png/.jpg) or video. A pass backed only by a log is counted as skipped.' : 'Evidence is a log or command-output file.'}
 For every image you save, append an entry to images.json in the same folder (a JSON list; read it first, since earlier shots may be there): {"path": "<file name>", "item": "<the Acceptance item it proves, in a few words>", "result": "<pass|fail|skipped>", "look_for": "<one sentence: what a reviewer should check here, and whether it passes>", "marks": [{"x", "y", "w", "h", "note"}], "context": "<two or three plain sentences for someone who has not seen the feature: what the item means for the user, what changed from before, and anything not checked here>"}. Describe the finished feature as a user sees it; bugs found and fixes made belong in your report, not in images.json. Each mark boxes one thing that proves or breaks the item (the price, the overflowing edge, the error text), in the image's own pixels: the element's bounding rect, minus the screenshot's clip origin, times the device scale factor. Its note says in one plain sentence what the box shows.
 ${final ? `Final pass: if the surface has a UI, also record ONE walkthrough video covering every item in order, saved under that folder, and return its path as video.` : ''}
 ${CLEANUP}
 If a precondition needs a human (for example a sign-in only a person can do), stop and set blocked to what is needed. Never ask the user directly.`,
-      { phase: 'Test', label: `qa ${s.surface}`, schema: REPORT, model: 'sonnet' },
+      { phase: 'Test', label: `qa ${testerLabel(s)}`, schema: REPORT, model: 'sonnet' },
     ),
   (report, s) => {
-    if (!report) return { surface: s.surface, report: null, bugs: [] }
+    if (!report) return { surface: s.surface, tester: testerLabel(s), report: null, bugs: [] }
     report = { ...report, items: enforceVisual(s.surface, report.items) }
     const fails = report.items.filter(i => i.result === 'fail')
     return parallel(
-      fails.map(f => () =>
+      fails.map((f, n) => () =>
         agent(
           `A tester reported this bug on the ${s.surface} surface of the branch in ${repo}. Try to disprove it: re-run the repro from a clean state and read the code. Default to reproduced=false if you cannot make it happen.
 
 Item: ${f.item}
 Repro: ${f.repro || '(none given)'}
 Evidence: ${f.evidence}
-
+${split ? `\n${SHARED_STACK}\nWhere it runs: ${s.reason}\n${lane(`QA-skeptic-${testerLabel(s).replace(' ', '-')}-${n + 1}`, `/tmp/qa-${testerLabel(s).replace(' ', '-')}-skeptic-${n + 1}`)}\n` : ''}
 ${CLEANUP}`,
-          { phase: 'Skeptic', label: `skeptic ${s.surface}`, schema: SKEPTIC, agentType: 'gauntlet:skeptic' },
+          { phase: 'Skeptic', label: `skeptic ${testerLabel(s)}`, schema: SKEPTIC, agentType: 'gauntlet:skeptic' },
         ).then(v => ({ ...f, ...(v || { reproduced: false, notes: 'skeptic did not return' }) })),
       ),
-    ).then(checked => ({ surface: s.surface, report, bugs: checked.filter(Boolean) }))
+    ).then(checked => ({ surface: s.surface, tester: testerLabel(s), report, bugs: checked.filter(Boolean) }))
   },
 )
 
@@ -107,7 +134,7 @@ return {
   blocked: done.filter(r => r.report && r.report.blocked).map(r => ({ surface: r.surface, need: r.report.blocked })),
   started: done.flatMap(r => [...((r.report && r.report.started) || []), ...r.bugs.flatMap(b => b.started || [])].map(x => `${r.surface} | ${x}`)),
   left_running: done.flatMap(r => [...((r.report && r.report.left_running) || []), ...r.bugs.flatMap(b => b.left_running || [])].map(x => `${r.surface} | ${x}`)),
-  untested: surfaces.filter(s => !done.find(r => r.surface === s.surface && r.report)).map(s => s.surface),
+  untested: testers.filter(t => !done.find(r => r.tester === testerLabel(t) && r.report)).map(testerLabel),
   confirmed_bugs: done.flatMap(r => r.bugs.filter(b => b.reproduced).map(b => ({ surface: r.surface, ...b }))),
   rejected_bugs: done.flatMap(r => r.bugs.filter(b => !b.reproduced).map(b => ({ surface: r.surface, ...b }))),
   items: done.flatMap(r => (r.report ? r.report.items.map(i => ({ surface: r.surface, ...i })) : [])),

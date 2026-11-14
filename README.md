@@ -58,9 +58,9 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 |---|---|---|
 | `grill` | Questions you about a plan until every decision is settled, then writes the spec. | your idea, in words |
 | `grill-lite` | One round of questions on a small change, then a short spec. | your idea, in words |
-| `ship` | The whole run: spec → code → live QA → review → PR → CI → ready to merge. | a spec path, or a bug description |
+| `ship` | The whole run: spec → code → live QA → review → PR → CI → ready to merge. | `<spec path \| bug description> [--testers 2]` |
 | `ship-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. For small changes. | a spec path, or a description of the change |
-| `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path]` |
+| `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path] [--testers 2]` |
 | `review` | Commits the branch, runs a review loop that fixes real bugs, opens the PR, and gets CI green. | `[spec path or what the branch should do]` |
 | `crossexam` | One review of a diff by several independent reviewers — including a spec check, and with `--max` in Claude Code a proof of the change's safety by running real code — deduplicated, checked and sorted by a lead reviewer. Changes nothing. | `[branch, SHA, "last N commits", or empty for uncommitted] [--rules \| --shallow \| --max] [--spec <path>]` |
 | `pr-review-wait` | Waits for CI, fixes what fails, and answers any review comment a person left. | `<PR number or URL>` |
@@ -110,7 +110,7 @@ Every Acceptance item starts with the surface where it is tested: `[api]`, `[web
 
 1. Makes a branch `<your-github-user>/<mmm-dd>-csv-export` in its own git worktree, so your main checkout and other sessions are untouched.
 2. Writes the code and tests, in small commits: code first, then tests, then docs.
-3. Runs `e2e`: a tester agent per surface checks every Acceptance item live; a skeptic agent re-runs each reported bug to rule out false alarms; confirmed bugs get a fix and a test, and the round repeats (up to 5 rounds).
+3. Runs `e2e`: a tester agent per surface checks every Acceptance item live (with `--testers 2`, two testers per surface split its items: rounds finish sooner and cost more tokens); a skeptic agent re-runs each reported bug to rule out false alarms; confirmed bugs get a fix and a test, and the round repeats (up to 5 rounds).
 4. Runs `review`: crossexam (which includes mattpocock code-review) and ponytail-review in parallel; each finding is checked against the code, then fixed, dismissed with a reason, or saved as a question for you (up to 5 rounds). Then it pushes and opens the PR.
 5. Waits for CI and fixes what fails.
 6. Does a final pass: one more QA round with a walkthrough video per UI surface, and one more full review.
@@ -133,6 +133,7 @@ You don't need the full run:
 /gauntlet:crossexam                           # review uncommitted changes
 /gauntlet:crossexam main --shallow            # quick review of the branch vs main
 /gauntlet:e2e .specs/csv-export.md            # prove an already-written branch works
+/gauntlet:e2e --testers 2 .specs/csv-export.md   # same, two testers per surface
 /gauntlet:review                              # take a finished branch to a reviewed PR
 /gauntlet:pr-review-wait 123                  # get PR #123 through CI
 /gauntlet:ship "Saving a report with an emoji title crashes the page"   # bug fix

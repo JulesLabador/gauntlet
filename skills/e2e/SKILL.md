@@ -1,7 +1,7 @@
 ---
 name: e2e
 description: Prove a branch works live — test every Acceptance item of a spec on its real surface (API, CLI, web, desktop, iOS), have a skeptic re-run each reported bug, fix the confirmed ones with mutation-checked tests, and loop (up to 5 rounds) until every item passes with checked proof — screenshots or video for UI items, one walkthrough video per UI surface on the final round. Use when the user types /e2e, or says "QA this branch", "prove it works", "validate this against the spec", "e2e test this and fix what breaks", or similar. /ship runs it for its QA steps.
-argument-hint: "[--state <folder>] [--final] [spec path]"
+argument-hint: "[--state <folder>] [--final] [--testers 2] [spec path]"
 ---
 
 # e2e
@@ -32,11 +32,13 @@ Each round is one Workflow run, with a watchdog armed in the same turn. Record i
 
 ```
 Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
-  args: { surfaces: [{surface, items, reason}], specPath, round, final,
+  args: { surfaces: [{surface, items, reason}], specPath, round, final, testersPerSurface,
           evidenceDir: "<abs repo root>/.context/ship/<slug>/evidence", repo: "<abs repo root>" } })
 ```
 
-`final` is true only with `--final`.
+`final` is true only with `--final`. `testersPerSurface` is 2 only with `--testers 2`; otherwise leave it out.
+
+**Two testers** (`--testers 2`): each non-final round splits every surface's items between two testers working at once, each with its own records, browser and evidence subfolder (`<surface>/t1/`, `<surface>/t2/`); final rounds keep one tester so one walkthrough video covers every item. Every tester and skeptic in such a round shares one running app, so before each such round start the app and its stack yourself, add them to `processes.md`, and name their URLs in each surface's `reason`. They use that stack and leave it running; you stop it per **Cleanup**.
 
 After each round:
 1. **Check the proof.** Run `test -s` on every `evidence` path and every `videos` path the round returned. A missing or empty file turns that item into a fail (no proof). A missing video counts like an entry in `missing_videos`. Never accept a pass whose file you have not checked.

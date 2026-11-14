@@ -1,7 +1,7 @@
 ---
 name: ship
 description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to a merge-ready PR unattended — implement, QA loop, local review loop, PR, CI, final pass — and stop only for decisions the spec does not settle. Also takes a plain bug description instead of a spec. Only runs when the user types /ship; never invoke it on your own inference.
-argument-hint: "<path to spec .md> | <bug description>"
+argument-hint: "<path to spec .md> | <bug description> [--testers 2]"
 disable-model-invocation: true
 ---
 
@@ -14,6 +14,8 @@ Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, C
 Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail`, `mattpocock-skills` and `pstack`, which the plugin declares; if one is missing, stop and say which.
 
 ## Step 0: Gate and state
+
+Take any `--testers 2` flag off the argument before reading it; Step 2 passes it on. The rest of the argument is the spec path or bug description.
 
 1. **Text instead of a spec path:** if the argument is not an existing file, decide from its wording what it is. It is a bug when it describes existing behaviour that is wrong: an error, a crash, a wrong result, or "X happens instead of Y". If it asks for something new or changed on purpose, it is a feature: **stop** and say to run `/gauntlet:grill` first to settle its design. If it is unclear, ask once. For a bug, read the code it points at, then write `.specs/<slug>.md` yourself with `## Bug` (repro steps, expected vs actual), `## Decisions` (only what the report states), `## Acceptance` (the repro, tagged with its surface, plus any check the report implies) and `## Out of scope`. Show it in one AskUserQuestion (approve / edit / "not a bug") while the user is still at the keyboard, then continue with that file as the spec.
 2. Read the spec. It must have `## Decisions`, `## Acceptance` and `## Out of scope`, and every Acceptance item must start with a surface tag in brackets naming where to test it, e.g. `[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`. If a spec file you were given is missing any of these, **stop** and name what is missing; do not fill gaps in a spec the user wrote.
@@ -69,7 +71,7 @@ When a check fails, send the gaps, each with file:line and what the spec expects
 
 ## Step 2: QA loop
 
-Run the `gauntlet:e2e` skill with args `--state <abs state folder> <spec path>`. It tests every Acceptance item live, fixes confirmed bugs with mutation-checked tests, checks the proof files, and writes `qa.md` in the state folder. Escalations it queues go in this run's `questions.md`. When it returns, continue here.
+Run the `gauntlet:e2e` skill with args `--state <abs state folder> <spec path>`, plus `--testers 2` when /ship got it. It tests every Acceptance item live, fixes confirmed bugs with mutation-checked tests, checks the proof files, and writes `qa.md` in the state folder. Escalations it queues go in this run's `questions.md`. When it returns, continue here.
 
 ## Step 3: Review, PR and CI
 
