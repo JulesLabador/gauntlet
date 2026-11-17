@@ -16,8 +16,12 @@ the proof. Keys, each optional except "summary":
 Every video in the last round folder is linked under the briefing.
 
 Reads every images.json under the dir: a JSON list of {"path", "look_for", "marks": [{"x", "y", "w", "h", "note"}]},
-plus optional "item" (the Acceptance item, used as the heading), "result" (pass|fail|skipped) and "context"
-(a few plain sentences under the image: what the item means for the user and any caveat). Cards keep file order.
+plus optional "item" (the Acceptance item, used as the heading), "result" (pass|fail|skipped), "context"
+(a few plain sentences under the image: what the item means for the user and any caveat) and "feature" (the
+user-facing feature or screen it shows, such as "Home Friends card"; name it the same on every surface).
+Cards are grouped by feature, matched without case, in the order each feature first appears; inside a group they
+keep file order and carry their surface folder (web, ios, ...) as a tag. An image with no feature is grouped under
+its folder. A linked table of contents (each feature, then each image's item) opens the page.
 `path` is relative to that images.json's folder; mark boxes are in the image's own pixels. Images no
 images.json describes are still shown, under "Not described"."""
 import base64, html, json, struct, sys
@@ -43,7 +47,7 @@ def size(data: bytes, mime: str) -> tuple[int, int] | None:
     return None  # shortcut: webp/gif boxes need a size; describe those without marks, or add a parser
 
 
-def card(root: Path, entry: dict) -> str:
+def card(root: Path, entry: dict, anchor: str = "", surface: str = "") -> str:
     path = root / entry["path"]
     mime = IMAGE[path.suffix.lower()]
     data = path.read_bytes()
@@ -64,9 +68,11 @@ def card(root: Path, entry: dict) -> str:
     look = html.escape(entry.get("look_for") or "No description was recorded for this image.")
     result = entry.get("result", "")
     head = html.escape(entry.get("item") or entry["path"]) + (f' <span class="{html.escape(result)}">{html.escape(result)}</span>' if result else "")
+    head += f' <span class="surface">{html.escape(surface)}</span>' if surface else ""
+    idattr = f' id="{anchor}"' if anchor else ""
     context = f'<p class="ctx">{html.escape(entry["context"])}</p>' if entry.get("context") else ""
     return (
-        f'<article><h3>{head}</h3>'
+        f'<article{idattr}><h3>{head}</h3>'
         f'<figure><img src="data:{mime};base64,{base64.b64encode(data).decode()}" alt="{html.escape(entry["path"])}">{svg}</figure>'
         f'<p class="look">{look}</p>'
         + (f"<ol>{notes}</ol>" if notes else "")
@@ -108,12 +114,27 @@ def build(root: Path, manifest: list[dict], brief: str = "") -> str:
     described = {e["path"]: e for e in manifest if (root / e["path"]).is_file()}
     on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.suffix.lower() in IMAGE)
     rest = [{"path": p} for p in on_disk if p not in described]
-    groups: dict[str, list[str]] = {}
+    # feature -> (heading, [entries]); keyed without case so "Search" and "search" on two surfaces share a group
+    groups: dict[str, tuple[str, list[dict]]] = {}
     for e in described.values():  # testers' order: the order they appended to images.json
-        groups.setdefault(str(Path(e["path"]).parent), []).append(card(root, e))
-    body = brief + "".join((f"<h2>{html.escape(g)}</h2>" if g != "." else "") + "".join(cards) for g, cards in groups.items())
+        folder = Path(e["path"]).parts[0] if len(Path(e["path"]).parts) > 1 else ""
+        name = (e.get("feature") or "").strip() or folder or "Evidence"
+        groups.setdefault(" ".join(name.lower().split()), (name, []))[1].append(e)
     if rest:
-        body += "<h2>Not described</h2>" + "".join(card(root, e) for e in rest)
+        groups["\0rest"] = ("Not described", rest)
+    toc, sections = [], []
+    for g, (name, entries) in enumerate(groups.values(), 1):
+        links, cards = [], []
+        for i, e in enumerate(entries, 1):
+            anchor, parts = f"g{g}-{i}", Path(e["path"]).parts
+            surface = parts[0] if len(parts) > 1 else ""
+            label = html.escape(e.get("item") or e["path"]) + (f' <span class="surface">{html.escape(surface)}</span>' if surface else "")
+            links.append(f'<li><a href="#{anchor}">{label}</a></li>')
+            cards.append(card(root, e, anchor, surface))
+        toc.append(f'<li><a href="#g{g}">{html.escape(name)}</a> <span class="n">{len(entries)}</span><ol>{"".join(links)}</ol></li>')
+        sections.append(f'<h2 id="g{g}">{html.escape(name)}</h2>' + "".join(cards))
+    contents = f'<nav class="toc"><h2>Contents</h2><ol>{"".join(toc)}</ol></nav>' if toc else ""
+    body = contents + brief + "".join(sections)
     # title: the feature slug from .context/ship/<slug>/evidence
     return PAGE.replace("{title}", html.escape(next((p.parent.name for p in [root, *root.parents] if p.name == "evidence"), root.parent.name))).replace("{count}", str(len(described) + len(rest))).replace("{body}", body)
 
@@ -136,6 +157,11 @@ ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark
 .when{flex-shrink:0;font-size:12px;font-weight:700;color:var(--mark);min-width:96px;padding-top:2px}
 .grid{display:block}.grid h2+.tile,.tile{display:inline-block;vertical-align:top;width:calc(50% - 6px);box-sizing:border-box;background:var(--card);border-radius:12px;padding:14px 16px;margin:0 8px 10px 0}.tile:nth-of-type(2n){margin-right:0}
 .flow li::marker{color:var(--fg)}table{width:100%;border-collapse:collapse}td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{width:38%;font-weight:600;padding-right:12px}tr:first-child td{border-top:none}
+.toc{background:var(--card);border-radius:12px;padding:4px 16px 12px;margin:20px 0 0}.toc h2{border:none;margin:12px 0 4px;padding:0}
+.toc>ol{margin:0;padding-left:20px}.toc>ol>li{margin:8px 0 0;font-weight:600}.toc ol ol{padding-left:18px;font-weight:400}.toc li::marker{color:var(--muted)}
+.toc a{text-decoration:none}.toc a:hover{text-decoration:underline}.n{font-size:12px;color:var(--muted);font-weight:400}
+h3 .surface,.toc .surface{font-size:11px;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:6px;font-weight:600}
+article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
 .ok{color:#1f7a3a}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
 @media (max-width:700px){.tile{width:100%;margin-right:0}}
 </style></head><body><main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under the briefing and sit in the folder.</p>{body}</main></body></html>"""
