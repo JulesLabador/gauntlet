@@ -10,7 +10,8 @@ the proof. Keys, each optional except "summary":
   "summary": str, "status": [{"label", "value"}],
   "actions": [{"when", "title", "text"}]   steps only the user can take, in order,
   "changes": [{"title", "text"}]           what changed for the user,
-  "diagrams": [{"title", "caption", "svg"}] before-and-after inline SVGs, drawn above how_it_works,
+  "diagrams": [{"title", "caption", "before", "after"}] inline SVG strings drawn side by side under
+                                           "Before" and "After" labels, above how_it_works ("svg" alone: one full-width panel),
   "how_it_works": [str]                    the flow end to end, one plain step per entry,
   "for_developers": [{"title", "text"}]    patterns to copy, new reusable pieces, changed contracts,
   "risks": [{"title", "text"}]             overlapping branches, platform limits, known rough edges,
@@ -24,10 +25,12 @@ plus optional "item" (the Acceptance item, used as the heading), "result" (pass|
 user-facing feature or screen it shows, such as "Home Friends card"; name it the same on every surface).
 Cards are grouped by feature, matched without case, in the order each feature first appears; inside a group they
 keep file order and carry their surface folder (web, ios, ...) as a tag. An image with no feature is grouped under
-its folder. A linked table of contents (each feature, then each image's item) opens the page.
+its folder. An entry may add "before": {"path", "look_for", "marks"}, the same screen before the change (for example a
+before/ repro); it is shown in a Before column left of the image, which becomes the After column. The page has two
+columns: a sticky contents sidebar (briefing sections, then each feature and each image's item) and the content.
 `path` is relative to that images.json's folder; mark boxes are in the image's own pixels. Images no
 images.json describes are still shown, under "Not described"."""
-import base64, html, json, struct, sys
+import base64, html, json, os, struct, sys
 from pathlib import Path
 
 VIDEO = {".mp4", ".mov", ".webm"}
@@ -50,12 +53,11 @@ def size(data: bytes, mime: str) -> tuple[int, int] | None:
     return None  # shortcut: webp/gif boxes need a size; describe those without marks, or add a parser
 
 
-def card(root: Path, entry: dict, anchor: str = "", surface: str = "") -> str:
-    path = root / entry["path"]
+def figure(root: Path, rel: str, marks: list[dict]) -> str:
+    path = (root / rel).resolve()
     mime = IMAGE[path.suffix.lower()]
     data = path.read_bytes()
     wh = size(data, mime)
-    marks = entry.get("marks") or []
     svg = ""
     if wh and marks:
         w, h = wh
@@ -67,39 +69,69 @@ def card(root: Path, entry: dict, anchor: str = "", surface: str = "") -> str:
             for n, m in enumerate(marks, 1)
         )
         svg = f'<svg viewBox="0 0 {w} {h}" preserveAspectRatio="none">{boxes}</svg>'
-    notes = "".join(f"<li>{html.escape(m['note'])}</li>" for m in marks)
+    return f'<figure><img src="data:{mime};base64,{base64.b64encode(data).decode()}" alt="{html.escape(rel)}">{svg}</figure>'
+
+
+def notes(marks: list[dict]) -> str:
+    items = "".join(f"<li>{html.escape(m['note'])}</li>" for m in marks)
+    return f"<ol>{items}</ol>" if marks else ""
+
+
+def card(root: Path, entry: dict, anchor: str = "", surface: str = "") -> str:
+    marks = entry.get("marks") or []
     look = html.escape(entry.get("look_for") or "No description was recorded for this image.")
     result = entry.get("result", "")
     head = html.escape(entry.get("item") or entry["path"]) + (f' <span class="{html.escape(result)}">{html.escape(result)}</span>' if result else "")
     head += f' <span class="surface">{html.escape(surface)}</span>' if surface else ""
     idattr = f' id="{anchor}"' if anchor else ""
     context = f'<p class="ctx">{html.escape(entry["context"])}</p>' if entry.get("context") else ""
-    return (
-        f'<article{idattr}><h3>{head}</h3>'
-        f'<figure><img src="data:{mime};base64,{base64.b64encode(data).decode()}" alt="{html.escape(entry["path"])}">{svg}</figure>'
-        f'<p class="look">{look}</p>'
-        + (f"<ol>{notes}</ol>" if notes else "")
-        + context
-        + f'<p class="file">{html.escape(entry["path"])}</p></article>'
-    )
+    after = figure(root, entry["path"], marks) + f'<p class="look">{look}</p>' + notes(marks)
+    before = entry.get("before")
+    if before:
+        bmarks = before.get("marks") or []
+        blook = f'<p class="look">{html.escape(before["look_for"])}</p>' if before.get("look_for") else ""
+        shot = (
+            f'<div class="pair"><div class="panel"><p class="tag was">Before</p>{figure(root, before["path"], bmarks)}{blook}{notes(bmarks)}</div>'
+            f'<div class="panel"><p class="tag now">After</p>{after}</div></div>'
+        )
+    else:
+        shot = after
+    return f'<article{idattr}><h3>{head}</h3>{shot}{context}<p class="file">{html.escape(entry["path"])}</p></article>'
 
 
 def esc(value) -> str:
     return html.escape(str(value))
 
 
-def briefing(data: dict, videos: list[str]) -> str:
+def diagram(x: dict) -> str:
+    if x.get("before") or x.get("after"):
+        body = (
+            f'<div class="pair"><div class="panel"><p class="tag was">Before</p>{x.get("before", "")}</div>'
+            f'<div class="panel"><p class="tag now">After</p>{x.get("after", "")}</div></div>'
+        )
+    else:
+        body = x["svg"]
+    return f'<div class="diagram"><h3>{esc(x.get("title", ""))}</h3>{body}<p class="cap">{esc(x.get("caption", ""))}</p></div>'
+
+
+def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]:
+    toc: list[tuple[str, str]] = []
+
     def items(key: str, render) -> str:
         return "".join(render(x) for x in data.get(key) or [])
 
     def section(title: str, inner: str, cls: str = "") -> str:
-        return f'<section class="brief {cls}"><h2>{title}</h2>{inner}</section>' if inner else ""
+        if not inner:
+            return ""
+        anchor = "b-" + "-".join(title.lower().replace(",", "").split())
+        toc.append((anchor, title))
+        return f'<section class="brief {cls}" id="{anchor}"><h2>{title}</h2>{inner}</section>'
 
     status = items("status", lambda x: f'<span class="pill"><b>{esc(x["label"])}</b> {esc(x["value"])}</span>')
     out = f'<p class="summary">{esc(data["summary"])}</p>' + (f'<div class="pills">{status}</div>' if status else "")
     out += section("What you need to do", items("actions", lambda x: f'<div class="row"><span class="when">{esc(x.get("when", ""))}</span><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'), "act")
     out += section("What changed", items("changes", lambda x: f'<div class="tile"><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div>'), "grid")
-    pictures = items("diagrams", lambda x: f'<div class="diagram"><h3>{esc(x.get("title", ""))}</h3>{x["svg"]}<p class="cap">{esc(x.get("caption", ""))}</p></div>')
+    pictures = items("diagrams", diagram)
     steps = items("how_it_works", lambda x: f"<li>{esc(x)}</li>")
     out += section("How it works", pictures + (f"<ol class='flow'>{steps}</ol>" if steps else ""))
     out += section("For developers", items("for_developers", lambda x: f'<div class="row"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
@@ -108,18 +140,19 @@ def briefing(data: dict, videos: list[str]) -> str:
     out += section("Decisions", f"<table>{rows}</table>" if rows else "")
     ok = items("verified", lambda x: f"<li>{esc(x)}</li>")
     gap = items("not_verified", lambda x: f"<li>{esc(x)}</li>")
-    out += section("Verified, and not", (f'<h3 class="ok">Verified</h3><ul>{ok}</ul>' if ok else "") + (f'<h3 class="gap">Not verified</h3><ul>{gap}</ul>' if gap else ""))
+    out += section("Verified, and not", f'<div class="pair"><div class="panel"><h3 class="ok">Verified</h3><ul>{ok}</ul></div><div class="panel"><h3 class="gap">Not verified</h3><ul>{gap}</ul></div></div>' if ok or gap else "")
     out += section("Follow-ups", items("followups", lambda x: f'<div class="row"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
     links = items("links", lambda x: f'<li><a href="{esc(x["url"])}">{esc(x["label"])}</a></li>')
     links += "".join(f'<li><a href="{esc(v)}">Walkthrough video: {esc(Path(v).name)}</a></li>' for v in videos)
     out += section("Links", f"<ul>{links}</ul>" if links else "")
-    return out + "<h2 class='evidence'>Evidence</h2>"
+    return out + "<h2 class='evidence' id='evidence'>Evidence</h2>", toc
 
 
-def build(root: Path, manifest: list[dict], brief: str = "") -> str:
+def build(root: Path, manifest: list[dict], brief: str = "", brief_toc: list[tuple[str, str]] | None = None) -> str:
     described = {e["path"]: e for e in manifest if (root / e["path"]).is_file()}
+    shown_before = {str((root / e["before"]["path"]).resolve()) for e in described.values() if e.get("before")}
     on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.suffix.lower() in IMAGE)
-    rest = [{"path": p} for p in on_disk if p not in described]
+    rest = [{"path": p} for p in on_disk if p not in described and str((root / p).resolve()) not in shown_before]
     # feature -> (heading, [entries]); keyed without case so "Search" and "search" on two surfaces share a group
     groups: dict[str, tuple[str, list[dict]]] = {}
     for e in described.values():  # testers' order: the order they appended to images.json
@@ -139,10 +172,13 @@ def build(root: Path, manifest: list[dict], brief: str = "") -> str:
             cards.append(card(root, e, anchor, surface))
         toc.append(f'<li><a href="#g{g}">{html.escape(name)}</a> <span class="n">{len(entries)}</span><ol>{"".join(links)}</ol></li>')
         sections.append(f'<h2 id="g{g}">{html.escape(name)}</h2>' + "".join(cards))
-    contents = f'<nav class="toc"><h2>Contents</h2><ol>{"".join(toc)}</ol></nav>' if toc else ""
-    body = contents + brief + "".join(sections)
+    brief_links = "".join(f'<li><a href="#{a}">{html.escape(t)}</a></li>' for a, t in brief_toc or [])
+    side = (f'<p class="toc-h">Briefing</p><ol class="plain">{brief_links}</ol>' if brief_links else "") + (
+        f'<p class="toc-h"><a href="#evidence">Evidence</a></p><ol>{"".join(toc)}</ol>' if toc else "")
+    contents = f'<nav class="toc">{side}</nav>'
+    body = brief + ("" if brief else "<h2 class='evidence' id='evidence'>Evidence</h2>") + "".join(sections)
     # title: the feature slug from .context/ship/<slug>/evidence
-    return PAGE.replace("{title}", html.escape(next((p.parent.name for p in [root, *root.parents] if p.name == "evidence"), root.parent.name))).replace("{count}", str(len(described) + len(rest))).replace("{body}", body)
+    return PAGE.replace("{title}", html.escape(next((p.parent.name for p in [root, *root.parents] if p.name == "evidence"), root.parent.name))).replace("{count}", str(len(described) + len(rest))).replace("{nav}", contents).replace("{body}", body)
 
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -150,7 +186,7 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 :root{--bg:#fff;--fg:#1a1a1a;--muted:#5c5c5c;--card:#f4f4f2;--mark:#e5322d;--ok:#1f7a3a;--line:#ddd}
 @media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--muted:#a8a8a8;--card:#1f1f1f;--mark:#ff5a52;--ok:#4cc27a;--line:#333}}
 body{margin:0;padding:24px 16px 64px;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif}
-main{max-width:1100px;margin:auto}h1{margin:0 0 4px}h2{margin:40px 0 12px;font-size:18px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:36px;max-width:1440px;margin:auto}main{min-width:0}h1{margin:0 0 4px}h2{margin:40px 0 12px;font-size:18px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .sub{color:var(--muted);margin:0}article{background:var(--card);border-radius:12px;padding:16px;margin:0 0 20px}
 h3{margin:0 0 12px;font-size:17px}h3 span{font-size:12px;text-transform:uppercase;padding:2px 8px;border-radius:6px;margin-left:6px;background:var(--line)}h3 .pass{background:#1f7a3a;color:#fff}h3 .fail{background:var(--mark);color:#fff}\n.look{margin:12px 0 0;font-size:16px;font-weight:600}.ctx{margin:10px 0 0;color:var(--muted)}.file{margin:10px 0 0;font:12px ui-monospace,monospace;color:var(--muted)}
 figure{position:relative;margin:0 -16px;display:block}figure img{display:block;width:100%;height:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -164,30 +200,35 @@ ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark
 .when{flex-shrink:0;font-size:12px;font-weight:700;color:var(--mark);min-width:96px;padding-top:2px}
 .grid{display:block}.grid h2+.tile,.tile{display:inline-block;vertical-align:top;width:calc(50% - 6px);box-sizing:border-box;background:var(--card);border-radius:12px;padding:14px 16px;margin:0 8px 10px 0}.tile:nth-of-type(2n){margin-right:0}
 .flow li::marker{color:var(--fg)}table{width:100%;border-collapse:collapse}td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{width:38%;font-weight:600;padding-right:12px}tr:first-child td{border-top:none}
-.toc{background:var(--card);border-radius:12px;padding:4px 16px 12px;margin:20px 0 0}.toc h2{border:none;margin:12px 0 4px;padding:0}
-.toc>ol{margin:0;padding-left:20px}.toc>ol>li{margin:8px 0 0;font-weight:600}.toc ol ol{padding-left:18px;font-weight:400}.toc li::marker{color:var(--muted)}
+.toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:13px;padding-right:4px}
+.toc-h{margin:0 0 4px;font-weight:700;font-size:12px;text-transform:uppercase;color:var(--muted)}.toc-h+ol{margin:0 0 18px}.toc ol.plain{list-style:none;padding-left:0}
+.toc ol{padding-left:18px}.toc>ol>li{margin:8px 0 0;font-weight:600}.toc ol ol{margin:4px 0 0;padding-left:16px;font-weight:400;color:var(--muted)}.toc li::marker{color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.panel{min-width:0}.pair figure{margin:0}.pair figure img{border:1px solid var(--line);border-radius:8px}
+.tag{margin:0 0 18px;font-size:12px;font-weight:700;text-transform:uppercase}.was{color:var(--mark)}.now{color:var(--ok)}.pair .panel>svg{display:block;width:100%;height:auto}
 .toc a{text-decoration:none}.toc a:hover{text-decoration:underline}.n{font-size:12px;color:var(--muted);font-weight:400}
 h3 .surface,.toc .surface{font-size:11px;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:6px;font-weight:600}
 article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
 .ok{color:var(--ok)}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
-@media (max-width:700px){.tile{width:100%;margin-right:0}}
-</style></head><body><main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under the briefing and sit in the folder.</p>{body}</main></body></html>"""
+@media (max-width:900px){.layout{display:block}.toc{position:static;max-height:none;margin:16px 0}.pair{grid-template-columns:1fr}.tile{width:100%;margin-right:0}}
+</style></head><body><div class="layout">{nav}<main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under the briefing and sit in the folder.</p>{body}</main></div></body></html>"""
 
 
 if __name__ == "__main__":
     out_dir = Path(sys.argv[1]).resolve()
     rounds = sorted((d for d in out_dir.glob("round-*") if d.is_dir() and d.name[6:].isdigit()), key=lambda d: int(d.name[6:]))
     root = rounds[-1] if rounds else out_dir
-    manifest = [
-        {**e, "path": str((m.parent / e["path"]).relative_to(root))}
-        for m in sorted(root.rglob("images.json"))
-        for e in json.loads(m.read_text())
-    ]
+    def rebase(e: dict, folder: Path) -> dict:
+        out = {**e, "path": str((folder / e["path"]).relative_to(root))}
+        if e.get("before"):  # may sit outside the round folder, e.g. evidence/before/
+            out["before"] = {**e["before"], "path": os.path.relpath(folder / e["before"]["path"], root)}
+        return out
+
+    manifest = [rebase(e, m.parent) for m in sorted(root.rglob("images.json")) for e in json.loads(m.read_text())]
     brief_file = out_dir / "briefing.json"
     videos = sorted(str(p.relative_to(out_dir)) for p in root.rglob("*") if p.suffix.lower() in VIDEO)
-    brief = briefing(json.loads(brief_file.read_text()), videos) if brief_file.is_file() else ""
+    brief, brief_toc = briefing(json.loads(brief_file.read_text()), videos) if brief_file.is_file() else ("", [])
     out = out_dir / "index.html"
-    page = build(root, manifest, brief)
-    assert not any(k in page for k in ("{title}", "{count}", "{body}")), "page template left unfilled"
+    page = build(root, manifest, brief, brief_toc)
+    assert not any(k in page for k in ("{title}", "{count}", "{nav}", "{body}")), "page template left unfilled"
     out.write_text(page)
     print(out)
