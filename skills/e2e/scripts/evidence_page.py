@@ -10,7 +10,10 @@ the proof. Keys, each optional except "summary":
   "summary": str, "status": [{"label", "value"}],
   "actions": [{"when", "title", "text"}]   steps only the user can take, in order,
   "changes": [{"title", "text"}]           what changed for the user,
+  "diagrams": [{"title", "caption", "svg"}] before-and-after inline SVGs, drawn above how_it_works,
   "how_it_works": [str]                    the flow end to end, one plain step per entry,
+  "for_developers": [{"title", "text"}]    patterns to copy, new reusable pieces, changed contracts,
+  "risks": [{"title", "text"}]             overlapping branches, platform limits, known rough edges,
   "decisions": [{"decision", "why"}], "verified": [str], "not_verified": [str],
   "followups": [{"title", "text"}], "links": [{"label", "url"}].
 Every video in the last round folder is linked under the briefing.
@@ -96,8 +99,11 @@ def briefing(data: dict, videos: list[str]) -> str:
     out = f'<p class="summary">{esc(data["summary"])}</p>' + (f'<div class="pills">{status}</div>' if status else "")
     out += section("What you need to do", items("actions", lambda x: f'<div class="row"><span class="when">{esc(x.get("when", ""))}</span><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'), "act")
     out += section("What changed", items("changes", lambda x: f'<div class="tile"><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div>'), "grid")
+    pictures = items("diagrams", lambda x: f'<div class="diagram"><h3>{esc(x.get("title", ""))}</h3>{x["svg"]}<p class="cap">{esc(x.get("caption", ""))}</p></div>')
     steps = items("how_it_works", lambda x: f"<li>{esc(x)}</li>")
-    out += section("How it works", f"<ol class='flow'>{steps}</ol>" if steps else "")
+    out += section("How it works", pictures + (f"<ol class='flow'>{steps}</ol>" if steps else ""))
+    out += section("For developers", items("for_developers", lambda x: f'<div class="row"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
+    out += section("Risks to watch", items("risks", lambda x: f'<div class="row risk"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
     rows = items("decisions", lambda x: f'<tr><td>{esc(x["decision"])}</td><td>{esc(x.get("why", ""))}</td></tr>')
     out += section("Decisions", f"<table>{rows}</table>" if rows else "")
     ok = items("verified", lambda x: f"<li>{esc(x)}</li>")
@@ -141,16 +147,17 @@ def build(root: Path, manifest: list[dict], brief: str = "") -> str:
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><style>
-:root{--bg:#fff;--fg:#1a1a1a;--muted:#5c5c5c;--card:#f4f4f2;--mark:#e5322d;--line:#ddd}
-@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--muted:#a8a8a8;--card:#1f1f1f;--mark:#ff5a52;--line:#333}}
+:root{--bg:#fff;--fg:#1a1a1a;--muted:#5c5c5c;--card:#f4f4f2;--mark:#e5322d;--ok:#1f7a3a;--line:#ddd}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--muted:#a8a8a8;--card:#1f1f1f;--mark:#ff5a52;--ok:#4cc27a;--line:#333}}
 body{margin:0;padding:24px 16px 64px;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif}
 main{max-width:1100px;margin:auto}h1{margin:0 0 4px}h2{margin:40px 0 12px;font-size:18px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .sub{color:var(--muted);margin:0}article{background:var(--card);border-radius:12px;padding:16px;margin:0 0 20px}
 h3{margin:0 0 12px;font-size:17px}h3 span{font-size:12px;text-transform:uppercase;padding:2px 8px;border-radius:6px;margin-left:6px;background:var(--line)}h3 .pass{background:#1f7a3a;color:#fff}h3 .fail{background:var(--mark);color:#fff}\n.look{margin:12px 0 0;font-size:16px;font-weight:600}.ctx{margin:10px 0 0;color:var(--muted)}.file{margin:10px 0 0;font:12px ui-monospace,monospace;color:var(--muted)}
 figure{position:relative;margin:0 -16px;display:block}figure img{display:block;width:100%;height:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-rect{fill:none;stroke:var(--mark);stroke-width:4;vector-effect:non-scaling-stroke}circle{fill:var(--mark)}
-text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:system-ui,sans-serif}
+figure svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+figure rect{fill:none;stroke:var(--mark);stroke-width:4;vector-effect:non-scaling-stroke}figure circle{fill:var(--mark)}
+figure text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:system-ui,sans-serif}
+.diagram{background:var(--card);border-radius:12px;padding:14px 16px;margin:0 0 12px}.diagram svg{display:block;width:100%;height:auto;color:var(--fg);font:13px system-ui,sans-serif}.diagram .cap{color:var(--muted);margin:8px 0 0}.risk{border-left:3px solid var(--mark)}
 ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark);font-weight:700}
 .summary{font-size:17px;margin:16px 0 12px}.pills{display:flex;flex-wrap:wrap;gap:8px}.pill{background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px}
 .brief h3{margin:0 0 4px;font-size:15px}.brief p{margin:0}.row{display:flex;gap:12px;background:var(--card);border-radius:12px;padding:14px 16px;margin:0 0 10px}
@@ -162,7 +169,7 @@ ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark
 .toc a{text-decoration:none}.toc a:hover{text-decoration:underline}.n{font-size:12px;color:var(--muted);font-weight:400}
 h3 .surface,.toc .surface{font-size:11px;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:6px;font-weight:600}
 article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
-.ok{color:#1f7a3a}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
+.ok{color:var(--ok)}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
 @media (max-width:700px){.tile{width:100%;margin-right:0}}
 </style></head><body><main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under the briefing and sit in the folder.</p>{body}</main></body></html>"""
 
