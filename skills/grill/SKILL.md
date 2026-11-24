@@ -15,4 +15,6 @@ description: Grill a plan with Matt Pocock's grilling skill, then write the .spe
    - `## Out of scope`: what was ruled out.
    - `## Bug` (bug fixes only): repro steps, expected vs actual; the repro is also an Acceptance item.
 
-3. Before reporting done, run `grep '^## ' <spec>` and confirm the headings above are present and every Acceptance line starts with `[`. Fix the spec if not.
+3. Run `grep '^## ' <spec>` and confirm the headings above are present and every Acceptance line starts with `[`. Fix the spec if not.
+
+4. Build the spec **explainer**, `.context/grill/<feature>/explainer.html`: a diagram or mockup for every Decision, with its reason, per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`. `open` it, and report the spec and the explainer together. When a later answer changes the spec, update the explainer to match.

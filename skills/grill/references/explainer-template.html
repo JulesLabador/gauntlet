@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>TICKET: feature, explained</title>
+<style>
+  :root { --ink:#292524; --muted:#78716c; --line:#e7e1d6; --soft:#f4f1ea; --bg:#fdfcfa; --good:#15803d; --bad:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, "Inter", sans-serif; }
+  .wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+  nav { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 13px; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
+  nav a:hover { color: var(--ink); }
+  nav .t { font-weight: 600; margin-bottom: 8px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 56px 0 4px; padding-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 16px; }
+  h3 { font-size: 13px; margin: 18px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 16px; max-width: 860px; }
+  .tag { display: inline-block; font-size: 11px; border-radius: 99px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; background: var(--soft); color: var(--muted); font-weight: 500; }
+  .tag.d { background: var(--ink); color: #faf8f4; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+  .why { background: var(--soft); border-radius: 8px; padding: 10px 14px; margin-top: 12px; max-width: 860px; }
+  .caption { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .before-h { color: var(--bad); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+  .after-h { color: var(--good); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+  code { font: 12px/1.5 ui-monospace, Menlo, monospace; }
+  pre { background: #1c1917; color: #e7e5e4; border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; font: 12px/1.55 ui-monospace, Menlo, monospace; }
+  pre .k { color: #93c5fd; } pre .s { color: #86efac; } pre .c { color: #a8a29e; } pre .w { color: #fca5a5; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; border-top: 0; }
+  svg text { font-family: -apple-system, "Inter", sans-serif; }
+  /* product mockup pieces: restyle these to match the product */
+  .frame { border: 1px dashed var(--line); border-radius: 8px; padding: 14px; background: var(--bg); }
+  .addr { font: 11px ui-monospace, monospace; color: var(--muted); background: var(--soft); border-radius: 6px; padding: 4px 8px; margin-bottom: 10px; word-break: break-all; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 12px; }
+  .list { background: #fff; border: 1px solid var(--line); border-radius: 7px; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-top: 1px solid var(--line); font-size: 13px; gap: 8px; }
+  .row:first-child { border-top: 0; }
+  .row .m { color: var(--muted); font-size: 12px; }
+  .gap { text-align: center; color: var(--muted); padding: 6px; border-top: 1px solid var(--line); font-size: 12px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; min-height: 28px; }
+  .link { border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; background: #fff; font-size: 12px; }
+  .link.new { outline: 2px solid var(--good); outline-offset: 1px; }
+  @media (max-width: 900px) { .wrap { display: block; } nav { position: static; margin-bottom: 16px; } .grid2, .grid3 { grid-template-columns: 1fr; } }
+</style>
+<body>
+<div class="wrap">
+<nav>
+  <div class="t">TICKET explainer</div>
+  <a href="#glance">At a glance</a>
+  <a href="#context">Context</a>
+  <a href="#d1">1 · Decision title</a>
+  <a href="#ui">What users see</a>
+  <a href="#rollout">Rollout</a>
+  <a href="#oos">Out of scope</a>
+</nav>
+
+<main>
+<h1>Feature name</h1>
+<p class="sub">TICKET · spec <code>.specs/feature.md</code> · decided DATE. One sentence on what this builds and why.</p>
+
+<h2 id="glance">At a glance</h2>
+<div class="card">
+<svg viewBox="0 0 1000 200" width="100%">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#78716c"/></marker></defs>
+  <rect x="20" y="70" width="200" height="60" rx="8" fill="#f4f1ea" stroke="#e7e1d6"/><text x="120" y="105" text-anchor="middle" font-size="13">Input</text>
+  <line x1="220" y1="100" x2="398" y2="100" stroke="#78716c" marker-end="url(#ar)"/>
+  <rect x="400" y="50" width="200" height="100" rx="10" fill="#fff" stroke="#292524" stroke-width="1.5"/><text x="500" y="105" text-anchor="middle" font-size="13" font-weight="600">New part</text>
+  <line x1="600" y1="100" x2="778" y2="100" stroke="#78716c" marker-end="url(#ar)"/>
+  <rect x="780" y="70" width="200" height="60" rx="8" fill="#f4f1ea" stroke="#e7e1d6"/><text x="880" y="105" text-anchor="middle" font-size="13">Output</text>
+</svg>
+<div class="caption">One line: what to notice.</div>
+</div>
+
+<h2 id="context">Context</h2>
+<p class="sub">The facts the decisions rest on.</p>
+<div class="card"><table><tr><th>Case</th><th>Today</th><th>Handled by</th></tr><tr><td>…</td><td>…</td><td>…</td></tr></table></div>
+
+<h2 id="d1">1 · Decision title <span class="tag d">Decision 1</span></h2>
+<p class="sub">The decision in one sentence.</p>
+<div class="grid2">
+  <div class="card"><div class="before-h">Before</div><svg viewBox="0 0 440 200" width="100%"><!-- before --></svg></div>
+  <div class="card"><div class="after-h">After</div><svg viewBox="0 0 440 200" width="100%"><!-- after --></svg></div>
+</div>
+<div class="why"><b>Why:</b> the reason from the spec. <b>Cost:</b> what it costs, if anything.</div>
+
+<h2 id="ui">What users see</h2>
+<p class="sub">Every screen the spec changes. New controls are outlined in green.</p>
+<div class="grid2">
+  <div><div class="before-h">Today</div><div class="frame"><div class="list"><div class="row"><span>Row</span><span class="m">detail</span></div><div class="gap">…</div></div><div class="foot"><span></span><span class="link">Next page →</span></div></div></div>
+  <div><div class="after-h">After</div><div class="frame"><div class="list"><div class="row"><span>Row</span><span class="m">detail</span></div><div class="gap">…</div></div><div class="foot"><span class="link new">← Previous page</span><span class="link">Next page →</span></div></div></div>
+</div>
+
+<h2 id="rollout">Rollout</h2>
+<div class="card"><svg viewBox="0 0 1000 140" width="100%"><!-- timeline: this ticket, related tickets, what each deletes or depends on --></svg></div>
+
+<h2 id="oos">Out of scope</h2>
+<div class="card"><table><tr><th>Not in this work</th><th>Where it goes</th></tr><tr><td>…</td><td>TICKET / not planned</td></tr></table></div>
+</main>
+</div>
+</body>
+</html>
