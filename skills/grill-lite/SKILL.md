@@ -15,4 +15,6 @@ For small changes where the full `/gauntlet:grill` interview costs more than the
    - every Decision that changes behaviour is proven by at least one Acceptance item, with a concrete input and the expected result;
    - `## Out of scope` names each option the user turned down.
 
-4. Run `grep '^## ' <spec>` and confirm `## Decisions`, `## Acceptance` and `## Out of scope` are present and every Acceptance line starts with `[`. Then give the user the path and the command `/gauntlet:ship-lite <path>`.
+4. Run `grep '^## ' <spec>` and confirm `## Decisions`, `## Acceptance` and `## Out of scope` are present and every Acceptance line starts with `[`.
+
+5. Build the spec **explainer**, `.context/grill/<feature>/explainer.html`, per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`, sized to the change: a section only for each Decision that changes behaviour or a screen. A "(default, not asked)" Decision shares one section. `open` it, then give the user the spec path, the explainer path and the command `/gauntlet:ship-lite <path>`.
