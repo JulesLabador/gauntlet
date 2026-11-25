@@ -17,8 +17,8 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 | `decisions` | `[{decision, why}]` | Every decision that shapes behaviour, especially the ones the user made. Leave out internal mechanics. |
 | `verified` | `[string]` | What was proven and how: live, by tests, by review. |
 | `not_verified` | `[string]` | Everything not proven. Include any Acceptance item not tested live, anything changed after the final live run, and checks that never ran. |
-| `followups` | `[{title, text}]` | Work left for later, and costs that were accepted. |
-| `links` | `[{label, url}]` | The PR and the ticket. Walkthrough videos from the final round are linked automatically. |
+| `followups` | `[{title, text, ticket, url}]` | Work left for later, and costs that were accepted. `ticket` is the tracker id the work is filed as (for example "ROM-2172") and `url` links to it; look up or file the ticket before writing the entry. An entry without `ticket` is marked "No ticket" on the page. Shown right under `actions`. |
+| `links` | `[{label, url}]` | The PR, the ticket, and any spec or doc the reader needs. Shown as a row right under the status pills, with the final round's walkthrough videos added automatically. |
 
 ## Diagrams
 

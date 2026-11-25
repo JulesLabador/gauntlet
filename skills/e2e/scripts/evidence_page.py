@@ -16,8 +16,9 @@ the proof. Keys, each optional except "summary":
   "for_developers": [{"title", "text"}]    patterns to copy, new reusable pieces, changed contracts,
   "risks": [{"title", "text"}]             overlapping branches, platform limits, known rough edges,
   "decisions": [{"decision", "why"}], "verified": [str], "not_verified": [str],
-  "followups": [{"title", "text"}], "links": [{"label", "url"}].
-Every video in the last round folder is linked under the briefing.
+  "followups": [{"title", "text", "ticket", "url"}]   "ticket" is the tracker id it is filed as; unfiled ones show "No ticket",
+  "links": [{"label", "url"}].
+Links (with every video in the last round folder) sit right under the status pills, and follow-ups right under the actions.
 
 Reads every images.json under the dir: a JSON list of {"path", "look_for", "marks": [{"x", "y", "w", "h", "note"}]},
 plus optional "item" (the Acceptance item, used as the heading), "result" (pass|fail|skipped), "context"
@@ -114,6 +115,15 @@ def diagram(x: dict) -> str:
     return f'<div class="diagram"><h3>{esc(x.get("title", ""))}</h3>{body}<p class="cap">{esc(x.get("caption", ""))}</p></div>'
 
 
+def followup(x: dict) -> str:
+    ticket = x.get("ticket")
+    if ticket and x.get("url"):
+        chip = f'<a class="ticket" href="{esc(x["url"])}">{esc(ticket)}</a>'
+    else:
+        chip = f'<span class="ticket{"" if ticket else " none"}">{esc(ticket or "No ticket")}</span>'
+    return f'<div class="row"><div>{chip}<h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'
+
+
 def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]:
     toc: list[tuple[str, str]] = []
 
@@ -129,7 +139,11 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
 
     status = items("status", lambda x: f'<span class="pill"><b>{esc(x["label"])}</b> {esc(x["value"])}</span>')
     out = f'<p class="summary">{esc(data["summary"])}</p>' + (f'<div class="pills">{status}</div>' if status else "")
+    links = items("links", lambda x: f'<a class="link" href="{esc(x["url"])}">{esc(x["label"])}</a>')
+    links += "".join(f'<a class="link" href="{esc(v)}">Walkthrough video: {esc(Path(v).name)}</a>' for v in videos)
+    out += section("Links", f'<div class="links">{links}</div>' if links else "")
     out += section("What you need to do", items("actions", lambda x: f'<div class="row"><span class="when">{esc(x.get("when", ""))}</span><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'), "act")
+    out += section("Follow-ups", items("followups", followup), "follow")
     out += section("What changed", items("changes", lambda x: f'<div class="tile"><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div>'), "grid")
     pictures = items("diagrams", diagram)
     steps = items("how_it_works", lambda x: f"<li>{esc(x)}</li>")
@@ -141,10 +155,6 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
     ok = items("verified", lambda x: f"<li>{esc(x)}</li>")
     gap = items("not_verified", lambda x: f"<li>{esc(x)}</li>")
     out += section("Verified, and not", f'<div class="pair"><div class="panel"><h3 class="ok">Verified</h3><ul>{ok}</ul></div><div class="panel"><h3 class="gap">Not verified</h3><ul>{gap}</ul></div></div>' if ok or gap else "")
-    out += section("Follow-ups", items("followups", lambda x: f'<div class="row"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
-    links = items("links", lambda x: f'<li><a href="{esc(x["url"])}">{esc(x["label"])}</a></li>')
-    links += "".join(f'<li><a href="{esc(v)}">Walkthrough video: {esc(Path(v).name)}</a></li>' for v in videos)
-    out += section("Links", f"<ul>{links}</ul>" if links else "")
     return out + "<h2 class='evidence' id='evidence'>Evidence</h2>", toc
 
 
@@ -208,9 +218,11 @@ ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark
 .toc a{text-decoration:none}.toc a:hover{text-decoration:underline}.n{font-size:12px;color:var(--muted);font-weight:400}
 h3 .surface,.toc .surface{font-size:11px;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:6px;font-weight:600}
 article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
+.links{display:flex;flex-wrap:wrap;gap:8px}.link{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none}.link:hover{border-color:var(--fg)}
+.follow .row{border-left:3px solid var(--ok)}.ticket{display:inline-block;margin:0 0 6px;font:700 12px ui-monospace,monospace;padding:2px 8px;border-radius:6px;background:var(--ok);color:#fff;text-decoration:none}.ticket.none{background:var(--mark)}
 .ok{color:var(--ok)}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
 @media (max-width:900px){.layout{display:block}.toc{position:static;max-height:none;margin:16px 0}.pair{grid-template-columns:1fr}.tile{width:100%;margin-right:0}}
-</style></head><body><div class="layout">{nav}<main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under the briefing and sit in the folder.</p>{body}</main></div></body></html>"""
+</style></head><body><div class="layout">{nav}<main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under Links and sit in the folder.</p>{body}</main></div></body></html>"""
 
 
 if __name__ == "__main__":
