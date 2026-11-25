@@ -142,6 +142,146 @@ You don't need the full run:
 
 In Codex, write the same with `$` instead of `/`.
 
+## How ship works
+
+Your session is the **checker**. It never writes the feature code itself. It starts subagents to do the work, checks what they report, and decides what happens next. The diagrams below show each stage. GitHub renders them; elsewhere, paste them into [mermaid.live](https://mermaid.live).
+
+### The whole run
+
+```mermaid
+flowchart TD
+  A["/gauntlet:ship spec-or-bug-text"] --> G{"Step 0: gate"}
+  G -- "text asks for a feature" --> X1["Stop: run /gauntlet:grill first"]
+  G -- "spec missing a heading or surface tag" --> X2["Stop: name what is missing"]
+  G -- "text describes a bug" --> B["Write a bug spec in .specs/<br/>you approve it"]
+  G -- "spec OK" --> W["Branch + worktree<br/>state folder in .git/ship/"]
+  B --> W
+  W --> I["Step 1: Implement<br/>1–3 implementer agents, one per slice"]
+  I --> C{"Checker verifies: spec, rules,<br/>build + tests, commits, mutation"}
+  C -- "gaps (max 3 rounds)" --> I
+  C -- "all hold" --> Q["Step 2: QA loop (gauntlet:e2e)<br/>up to 5 rounds"]
+  Q --> R["Step 3: Review loop (gauntlet:review)<br/>up to 5 rounds → push → PR → CI green"]
+  R --> F["Step 4: Final pass<br/>e2e --final (walkthrough videos) + deep review of the whole branch"]
+  F -- "finds something" --> FX["Fix, push, one more CI round<br/>(a second find escalates)"]
+  F -- "clean" --> D{"Step 5: ready gate"}
+  FX --> D
+  D -- "all hold" --> M["Report in PR body, mark ready,<br/>ping 'ready to merge'"]
+  D -- "something missing" --> E["Escalate"]
+  M --> BR["Briefing + evidence page opens"]
+  E --> BR
+```
+*Ship walks one spec through five steps; the loops inside steps 1–4 are capped, so a stuck run escalates instead of spinning.*
+
+Questions the spec does not settle do not stop the run. They go to `questions.md`, the run keeps going on everything they do not block, and you get them all in one batch.
+
+### Step 1: implementers and the checker
+
+```mermaid
+flowchart LR
+  P["Plan the split<br/>(foundation first, if any)"] --> S1["Implementer A<br/>own worktree"]
+  P --> S2["Implementer B<br/>own worktree"]
+  S1 --> MG["Merge slices into the run branch"]
+  S2 --> MG
+  MG --> CK{"Checker re-runs build + tests,<br/>reads the whole diff"}
+  CK -- "gap at file:line" --> S1
+  CK -- "ok" --> NX["Step 2"]
+```
+*Slices own separate files, so implementers never edit the same thing; the checker judges their work cold, like a reviewer.*
+
+### Step 2: one QA round
+
+```mermaid
+flowchart LR
+  subgraph WF["workflows/ship-qa-round.js"]
+    T1["Tester: web"] -- "each fail" --> K1["Skeptic"]
+    T2["Tester: api"] -- "each fail" --> K2["Skeptic"]
+  end
+  WF --> PF["Checker: test -s on every proof file"]
+  PF --> FX["Each confirmed bug: failing test → fix → mutation check → commit"]
+  FX --> CL["Stop every app, server, simulator the round started"]
+  CL --> N{"Every item passed<br/>with proof?"}
+  N -- "no, under 5 rounds" --> WF
+  N -- "yes" --> DN["qa.md + evidence page"]
+  N -- "5 rounds" --> ES["Escalate: not converging"]
+```
+*One tester per surface (two with `--testers 2`); a skeptic tries to disprove each reported bug before anyone fixes it.*
+
+### Step 3: one review round
+
+```mermaid
+flowchart LR
+  subgraph WF["workflows/ship-local-review-round.js"]
+    CX["crossexam<br/>deep on round 1, shallow after"] --> TR["Triage: merge + dedup"]
+    PT["ponytail-review"] --> TR
+    AB["audit-branch<br/>(if the repo has one)"] --> TR
+    TR --> LG{"In ledger.md?"}
+    LG -- "dismissed before" --> DR["Dropped"]
+    LG -- "fixed before" --> NC["Not converging"]
+    LG -- "new" --> VF["Verifier per finding"]
+  end
+  VF -- "fix" --> FI["Checker or implementer fixes,<br/>test + ledger line"]
+  VF -- "dismiss" --> DI["Ledger line with reason"]
+  VF -- "escalate" --> QU["questions.md"]
+```
+*Every finding is checked against the code by a verifier before anyone acts on it; the ledger stops the same finding coming back round after round.*
+
+### Inside crossexam (deep tier)
+
+```mermaid
+flowchart LR
+  DS["Discover<br/>diff, files, rules, spec"] --> L1["correctness"]
+  DS --> L2["robustness"]
+  DS --> L3["adversarial"]
+  DS --> L4["rules"]
+  DS --> L5["compat"]
+  DS --> L6["mattpocock<br/>spec + standards"]
+  L1 & L2 & L3 & L4 & L5 & L6 --> MD["Merge + dedup"]
+  MD --> VA{"Found by 2+ lenses?"}
+  VA -- "yes" --> OK["Confirmed"]
+  VA -- "no, P0/P1" --> VL["Validator<br/>must score ≥ 0.6"]
+  VA -- "no, P2/P3" --> NT["Kept as noted"]
+  VL --> OK
+  OK --> JD["Lead judgment<br/>act on / consider / noted / dismissed"]
+```
+*All lenses run at once and merge waits for every one. `shallow` runs only robustness, rules and mattpocock; `max` adds security, reuse and a blast-radius proof.*
+
+## Subagent models and effort
+
+Each subagent is pinned to a model, and some to a reasoning effort. "Inherited" means no effort is pinned, so the agent uses the default for its model.
+
+| Agent | Where it runs | Model | Effort | Set in |
+|---|---|---|---|---|
+| Checker | your session, all steps | your session's | your session's | not pinned |
+| Implementer | Step 1, and any fix handed off in a QA or review round | Opus | medium | `skills/ship/references/delivery-rules.md` (Implementer agents) |
+| QA tester | Step 2 and final pass | Sonnet | inherited | `workflows/ship-qa-round.js` |
+| Skeptic | Step 2 and final pass, one per reported bug | Sonnet | high | `agents/skeptic.md` |
+| ponytail-review | Step 3 and final pass | Sonnet | inherited | `workflows/ship-local-review-round.js` |
+| audit-branch | Step 3 and final pass, if the repo has it | Sonnet | inherited | `workflows/ship-local-review-round.js` |
+| Triage (merge) | Step 3 and final pass | Sonnet | medium | `workflows/ship-local-review-round.js` |
+| Verifier | Step 3 and final pass, one per new finding | Sonnet | high | `agents/verifier.md` |
+
+Crossexam's own agents, all in `workflows/crossexam.js`, by tier:
+
+| Agent | rules | shallow | deep | max | Model | Effort |
+|---|:-:|:-:|:-:|:-:|---|---|
+| discover-target | ✓ | ✓ | ✓ | ✓ | Sonnet | inherited |
+| rules lens | ✓ | ✓ | ✓ | ✓ | Sonnet | inherited |
+| robustness lens | | ✓ | ✓ | ✓ | Sonnet | inherited |
+| mattpocock lens (spec + standards) | | ✓ | ✓ | ✓ | Sonnet | inherited |
+| correctness lens | | | ✓ | ✓ | **Opus** | inherited |
+| adversarial lens | | | ✓ | ✓ | **Opus** | inherited |
+| compat lens | | | ✓ | ✓ | Sonnet | inherited |
+| security lens | | | | ✓ | Sonnet | inherited |
+| reuse lens | | | | ✓ | Sonnet | inherited |
+| blast-radius proof | | | | ✓ | **Opus** | inherited |
+| merge-dedup | | | ✓ | ✓ | Sonnet | inherited |
+| validator (single-lens P0/P1, and spec findings in shallow) | | ✓ | ✓ | ✓ | Haiku | inherited |
+| lead-judgment | | ✓ | ✓ | ✓ | **Opus** | inherited |
+
+Ship uses `deep` for the first review round and the final pass, and `shallow` for later review rounds.
+
+In Codex these pins do not apply: its subagents follow your Codex model settings, and **Running in Codex** in `skills/ship/references/delivery-rules.md` tells it to ignore prompt lines that name Claude models.
+
 ## How it runs in each tool
 
 The review and QA rounds are scripts in `workflows/*.js`. Claude Code runs them with its Workflow tool. Codex has no Workflow tool, so it follows a short playbook per round in `workflows/codex/` and uses its own subagents, with the prompts read from the same `.js` files. In Codex, `crossexam` does one review round and skips the blast-radius proof and the lead-reviewer sorting, which need `pstack` (a Claude Code plugin). The full mapping of Claude-only tools to Codex is under **Running in Codex** in `skills/ship/references/delivery-rules.md`.
