@@ -199,7 +199,7 @@ body{margin:0;padding:24px 16px 64px;background:var(--bg);color:var(--fg);font:1
 .layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:36px;max-width:1440px;margin:auto}main{min-width:0}h1{margin:0 0 4px}h2{margin:40px 0 12px;font-size:18px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .sub{color:var(--muted);margin:0}article{background:var(--card);border-radius:12px;padding:16px;margin:0 0 20px}
 h3{margin:0 0 12px;font-size:17px}h3 span{font-size:12px;text-transform:uppercase;padding:2px 8px;border-radius:6px;margin-left:6px;background:var(--line)}h3 .pass{background:#1f7a3a;color:#fff}h3 .fail{background:var(--mark);color:#fff}\n.look{margin:12px 0 0;font-size:16px;font-weight:600}.ctx{margin:10px 0 0;color:var(--muted)}.file{margin:10px 0 0;font:12px ui-monospace,monospace;color:var(--muted)}
-figure{position:relative;margin:0 -16px;display:block}figure img{display:block;width:100%;height:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+figure{position:relative;margin:0;display:block;width:fit-content;max-width:100%}figure img{display:block;max-width:100%;max-height:calc(100vh - 48px);width:auto;height:auto;border:1px solid var(--line);border-radius:8px}
 figure svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 figure rect{fill:none;stroke:var(--mark);stroke-width:4;vector-effect:non-scaling-stroke}figure circle{fill:var(--mark)}
 figure text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:system-ui,sans-serif}
