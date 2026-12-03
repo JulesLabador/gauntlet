@@ -44,6 +44,14 @@ Every test, UI tests included, runs on fakes:
 - **Realistic seed data.** Seed every field a rule reads. Fake data missing a field silently changes the path under test: shows without genres skip a genre pre-selection and leave a step's Continue button hidden.
 - **Every service through the composition root.** A view or view model that builds a live client itself (a search client, an auth service) cannot be faked. Route it through the dependency container first.
 
+And every assertion must be able to fail:
+
+- **Expected values come from outside the code under test.** Work them out by hand or from the spec. One computed by the code or its helpers passes whatever the code does.
+- **No tests of a constant.** `expect(MAX_RETRIES).toBe(5)` only fails when someone changes it on purpose. Test the behaviour the constant drives.
+- **Assert on what the code did, never on the fake.** A test that checks only that a fake returned what it was told to tests the fake.
+- **No test-only methods on production code.** Helpers a test needs live in test code.
+- **Wait on a condition, never a fixed delay,** in any async test: poll for the state you need, with a timeout. A fixed delay is allowed only after that state holds, with a comment saying why.
+
 ## 5. Keep UI tests tight
 
 - Launch with the fake-backend argument and any starting state; never navigate through a real sign-in.

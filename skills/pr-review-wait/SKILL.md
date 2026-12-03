@@ -34,7 +34,7 @@ For each failed check, read its log (`gh run view <run-id> --log-failed`, or the
 
 ## Step 3 — Answer review comments people left
 
-Read the PR's review threads and comments (`gh pr view <PR> --comments`, and `gh api repos/<owner>/<repo>/pulls/<PR>/comments` for inline ones). For each one: read the code at its `path:line`, then fix it (reply with the commit SHA and one line on the change) or answer it (one or two sentences on why not). Reply inline:
+Read the PR's review threads and comments (`gh pr view <PR> --comments`, and `gh api repos/<owner>/<repo>/pulls/<PR>/comments` for inline ones). For each one: read the code at its `path:line`. When it asks to build out or complete code, grep for callers first; if nothing uses it, answer with the grep and offer to delete it instead. Otherwise fix it (reply with the commit SHA and one line on the change) or answer it (one or two sentences on why not). Reply inline:
 
 ```bash
 gh api -X POST repos/<owner>/<repo>/pulls/<PR>/comments -F in_reply_to=<comment_databaseId> -f body="<reply>"
