@@ -17,4 +17,6 @@ description: Grill a plan with Matt Pocock's grilling skill, then write the .spe
 
 3. Run `grep '^## ' <spec>` and confirm the headings above are present and every Acceptance line starts with `[`. Fix the spec if not.
 
-4. Build the spec **explainer**, `.context/grill/<feature>/explainer.html`: a diagram or mockup for every Decision, with its reason, per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`. `open` it, and report the spec and the explainer together. When a later answer changes the spec, update the explainer to match.
+4. **Cold read.** /deliver runs unattended, so every gap the spec leaves stops it halfway. Start a fresh agent with the Agent tool, given only the spec path and the repo: "You will build this spec alone and cannot ask its author anything. List only the questions you would still need answered: places where you would have to guess and a wrong guess would matter. No style notes, no praise." Sort each question it returns: answered by the spec or the code (drop it), minor (decide it yourself and add it as a Decision with its reason), or the user's (ask all of these in one AskUserQuestion round, recommended option first). Put every answer in the spec and rerun step 3.
+
+5. Build the spec **explainer**, `.context/grill/<feature>/explainer.html`: a diagram or mockup for every Decision, with its reason, per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`. `open` it, and report the spec and the explainer together. When a later answer changes the spec, update the explainer to match.
