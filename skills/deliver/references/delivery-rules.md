@@ -4,6 +4,8 @@ Used by the `deliver`, `e2e` and `review` skills.
 
 ## Worktree tripwire
 
+**Already in a worktree?** You are when `git rev-parse --path-format=absolute --git-dir` and `git rev-parse --path-format=absolute --git-common-dir` print different paths, unless `git rev-parse --show-superproject-working-tree` prints a path (then it is a submodule). A Conductor workspace is a worktree. Run the tripwire below only when you are not in one.
+
 Worktree mode exists so the user can run several deliveries at once, one per window, without the windows colliding on files or branches. The risk it introduces: a change accidentally lands in the **main checkout** instead of the worktree. Three layers stop that. The first two make it unlikely; the third makes a slip impossible to miss.
 
 1. **Record the tripwire baseline first, while still in the main checkout.** Capture the main checkout root and its exact current dirty state:
@@ -65,10 +67,15 @@ Derive the username from GitHub so the skill works for whoever runs it (do not h
 - **Commit messages:** imperative subject; the body explains *why*, and any wire-contract or migration implication.
 - **Stage by explicit path.** Another session may share the checkout; never `git commit -a` or `git add -A`.
 - In worktree mode, run the **tripwire** before and after each commit.
+- **Never force-push.** A rejected push means the remote moved: a reviewer, a bot or another session pushed. Fetch, read what landed, and rebase or merge onto it. Force-push only when the user asks.
 
 While implementing, follow the repo's own `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` and docs: read the relevant doc before editing that area, and update it after.
 
 **Keep a running decisions log as you go.** Every time you make a judgement call (which approach, which name, how to read an ambiguous ticket, a trade-off with real pros and cons), append it to the skill's decisions log right then, with the four facts the report needs (see the report rules). Writing it live, not reconstructing it at the end, is the only way the report ends up complete.
+
+## Mutation check
+
+A test that backs a fix proves itself this way: revert the fix with a targeted edit (never `git stash`, never a broad `sed`), run the test, then restore the fix. It passes only when the test fails **on its assertion**. A build, import or syntax error proves nothing: correct the revert and run it again. A test that still passes misses the bug: rewrite it.
 
 ## Report rules
 
@@ -96,6 +103,8 @@ d="<transcript dir>"; while [ -n "$(find "$d" -type f -mmin -20 | head -1)" ]; d
 - The run finishes first: stop the watchdog.
 - The watchdog fires first: stop the run (TaskStop), restore any shared data its agents changed (check it with a read), then relaunch with the same `scriptPath` and args plus `resumeFromRunId`, so finished agents return from cache, and arm a fresh watchdog. A second stall in the same round escalates as "blocked" with what the stalled agent was doing.
 
+Every implementer agent gets the same watchdog, on the output file its launch prints. When it fires, SendMessage the agent for its status. If it is still silent 10 minutes later, stop it and start a fresh implementer, briefed as before plus its report file and the commits it made.
+
 ## Fix or escalate
 
 Fix without asking when the finding is a confirmed bug, or the spec (Decisions, Out of scope) or a written repo rule already decides it. Escalate everything else. These always escalate, whatever the spec says:
@@ -108,7 +117,9 @@ Fix without asking when the finding is a confirmed bug, or the spec (Decisions, 
 
 ## Implementer agents
 
-Every subagent that writes code (each implementer in /deliver Step 1, a fix implementer in any round) is started with `model: "opus"` and `effort: "medium"`. The checker session keeps its own model. A running agent cannot be re-pinned: let it finish its in-flight commit, then start the next one pinned.
+Every subagent that writes code (each implementer in /deliver Step 1, a fix implementer in any round) is started with `model: "opus"` and `effort: "medium"`. The checker session keeps its own model. A running agent cannot be re-pinned: let it finish its in-flight commit, then start the next one pinned. One exception: the **rescue** implementer in /deliver Step 1 runs at `effort: "high"`.
+
+Implementers start no agents of their own (no reviewer, no helper): the checker reviews their work.
 
 ## Stop rules
 
