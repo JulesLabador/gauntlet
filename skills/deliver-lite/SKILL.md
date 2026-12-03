@@ -15,7 +15,8 @@ Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md
 ## Step 1: Spec and branch
 
 1. **Spec.** If the argument is a file with `## Decisions`, `## Acceptance` and `## Out of scope`, use it. If it is text, read the code it points at and write `.specs/<slug>.md` in the format of step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md` (with `## Bug` for a bug). Show it in one AskUserQuestion (approve / edit / use `/gauntlet:grill-lite` first) and continue with the approved file.
-2. **Branch** per **Branch** in the shared rules, from a fresh `origin/main`. In a Conductor workspace or other worktree, `git switch -c`. Otherwise enter a worktree with `EnterWorktree`, the branch name as `name`, so the checkout other sessions use stays untouched.
+2. **Branch** per **Branch** in the shared rules, from a fresh `origin/main`. In a worktree (the first paragraph of **Worktree tripwire** says how to tell), `git switch -c`. Otherwise enter a worktree with `EnterWorktree`, the branch name as `name`, so the checkout other sessions use stays untouched.
+3. **Test baseline.** Before any change, run the build and the tests once. Note every failure already there for the report; only new failures count against the change.
 
 ## Step 2: Implement
 
