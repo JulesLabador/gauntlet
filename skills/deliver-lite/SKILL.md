@@ -1,16 +1,16 @@
 ---
-name: ship-lite
-description: Take a small change from a spec or a one-line description to an open PR in a single pass — implement with tests, one live check of each Acceptance item, one shallow review, PR, CI green. Only runs when the user types /ship-lite; never invoke it on your own inference.
+name: deliver-lite
+description: Take a small change from a spec or a one-line description to an open PR in a single pass — implement with tests, one live check of each Acceptance item, one shallow review, PR, CI green. Only runs when the user types /deliver-lite; never invoke it on your own inference.
 argument-hint: "<path to spec .md> | <description of the change or bug>"
 disable-model-invocation: true
 ---
-**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
-# ship-lite
+# deliver-lite
 
-`/gauntlet:ship` for small changes: every stage runs **once**. No loops, no state folder, no final pass. When a stage finds more than one pass can settle, say so in the report and suggest `/gauntlet:ship` or `/gauntlet:review`.
+`/gauntlet:deliver` for small changes: every stage runs **once**. No loops, no state folder, no final pass. When a stage finds more than one pass can settle, say so in the report and suggest `/gauntlet:deliver` or `/gauntlet:review`.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Cleanup, Fix or escalate). Uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js` and the skill `gauntlet:pr-review-wait`.
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Cleanup, Fix or escalate). Uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js` and the skill `gauntlet:pr-review-wait`.
 
 ## Step 1: Spec and branch
 
@@ -44,4 +44,4 @@ Push (fix what pre-push hooks report; never `--no-verify`) and open the PR with 
 
 ## Step 6: Report
 
-In chat, in plain words: what changed, each Acceptance item with pass or fail and its proof path, review findings fixed and left, CI state, the PR link. Write the briefing per `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/briefing.md` into the evidence folder, build the page (`python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`) and open `<evidence folder>/index.html`. Ask the open decisions in one AskUserQuestion round.
+In chat, in plain words: what changed, each Acceptance item with pass or fail and its proof path, review findings fixed and left, CI state, the PR link. Write the briefing per `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/briefing.md` into the evidence folder, build the page (`python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`) and open `<evidence folder>/index.html`. Ask the open decisions in one AskUserQuestion round.

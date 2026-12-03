@@ -26,7 +26,7 @@ for tool in git jq gh; do
   command -v "$tool" >/dev/null || fail "$tool not found; install it, then re-run"
   ok "$tool"
 done
-gh auth status >/dev/null 2>&1 && ok "gh signed in" || warn "gh is not signed in; run 'gh auth login' before using ship, review or pr-review-wait"
+gh auth status >/dev/null 2>&1 && ok "gh signed in" || warn "gh is not signed in; run 'gh auth login' before using deliver, review or pr-review-wait"
 
 echo "Installing plugins"
 # Each add is idempotent: re-adding a marketplace or plugin succeeds and refreshes it.
@@ -67,6 +67,6 @@ cat <<'EOF'
 
 Done. Restart any open Codex session, then in a repo:
   $gauntlet:grill <your idea>          writes .specs/<feature>.md
-  $gauntlet:ship .specs/<feature>.md   takes it to a merge-ready PR
+  $gauntlet:deliver .specs/<feature>.md   takes it to a merge-ready PR
 See the README for the other skills.
 EOF

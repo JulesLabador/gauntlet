@@ -1,10 +1,10 @@
 ---
 name: fix
-description: Take a bug report, find its root cause, show the diagnosis and proposed fix in one HTML page, settle the fix in up to three rounds of questions, then write the .specs/<bug>.md with a ## Bug section that /gauntlet:ship-lite and /gauntlet:ship accept. Use when the user hands over a bug ("this is broken", "X happens instead of Y", an error, a stack trace, a failing test) and wants it diagnosed and specced before any code changes.
+description: Take a bug report, find its root cause, show the diagnosis and proposed fix in one HTML page, settle the fix in up to three rounds of questions, then write the .specs/<bug>.md with a ## Bug section that /gauntlet:deliver-lite and /gauntlet:deliver accept. Use when the user hands over a bug ("this is broken", "X happens instead of Y", an error, a stack trace, a failing test) and wants it diagnosed and specced before any code changes.
 ---
-**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
-Diagnose first, change nothing. This skill writes no fix: it ends with a spec that `/gauntlet:ship-lite` or `/gauntlet:ship` implements.
+Diagnose first, change nothing. This skill writes no fix: it ends with a spec that `/gauntlet:deliver-lite` or `/gauntlet:deliver` implements.
 
 If the text asks for something new or changed on purpose rather than describing wrong existing behaviour, it is a feature: stop and say to run `/gauntlet:grill-lite` or `/gauntlet:grill`.
 
@@ -31,4 +31,4 @@ If the text asks for something new or changed on purpose rather than describing 
 
 6. Run `grep '^## ' <spec>` and confirm `## Bug`, `## Decisions`, `## Acceptance` and `## Out of scope` are present and every Acceptance line starts with `[`.
 
-7. Turn the diagnosis page into the spec's explainer: replace **Questions** with one section per Decision (tagged `Decision N`, and `your pick` where the user overrode the recommendation) and add the **Out of scope** table. Reload it, then give the user the spec path, the page path, and the next command: `/gauntlet:ship-lite <spec>` when the fix stays in one place, `/gauntlet:ship <spec>` when it reaches several callers, repairs data or changes a contract.
+7. Turn the diagnosis page into the spec's explainer: replace **Questions** with one section per Decision (tagged `Decision N`, and `your pick` where the user overrode the recommendation) and add the **Out of scope** table. Reload it, then give the user the spec path, the page path, and the next command: `/gauntlet:deliver-lite <spec>` when the fix stays in one place, `/gauntlet:deliver <spec>` when it reaches several callers, repairs data or changes a contract.

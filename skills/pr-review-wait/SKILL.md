@@ -3,7 +3,7 @@ name: pr-review-wait
 description: Get an open PR to green — wait for CI, fix what fails, answer any review comment a person left, then run the merge-readiness gate. Use whenever the user says "wait for CI", "check the PR", "is it green", "address PR/review comments", or after opening or pushing to a PR.
 argument-hint: "<PR number or URL> [--repo owner/repo]"
 ---
-**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
 
 # pr-review-wait

@@ -1,15 +1,15 @@
 ---
 name: grill
-description: Grill a plan with Matt Pocock's grilling skill, then write the .specs/<feature>.md that /gauntlet:ship requires.
+description: Grill a plan with Matt Pocock's grilling skill, then write the .specs/<feature>.md that /gauntlet:deliver requires.
 ---
-**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
 
 1. Call the Skill tool with `mattpocock-skills:grilling` (the full name, never bare "grilling") and follow it, with two overrides:
    - **Ask** each round through AskUserQuestion (`mcp__conductor__AskUserQuestion` in Conductor), the recommended option first, instead of a prose list.
    - **Mockup** every decision whose options change what a person sees or does (a screen, a flow, an empty, loading or error state, a layout), before asking it. Put the whole round in one self-contained HTML page, never one file per decision: a section per question, numbered as in the round (Q1, Q2, ...), each showing its options side by side, labelled as in the question, styled like the product, with the recommended one marked. A mechanics-only question in the same round gets a words-only section on that page too. Save it as `.context/grill/<feature>/round-<n>.html` (if `git check-ignore -q .context` fails, append `.context/` to `$(git rev-parse --git-common-dir)/info/exclude`), `open` it, and name the file in the question. A decision about mechanics alone (an API shape, a dependency, a data model) is asked in words.
 
-2. Once the user confirms, write `.specs/<feature>.md` with these exact headings. No synonyms: /ship matches them literally.
+2. Once the user confirms, write `.specs/<feature>.md` with these exact headings. No synonyms: /deliver matches them literally.
    - `## Decisions`: one numbered line per settled decision, with its reason.
    - `## Acceptance`: user-visible checks QA must prove live, each starting with a surface tag: `[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`.
    - `## Out of scope`: what was ruled out.

@@ -1,6 +1,6 @@
 # Delivery rules
 
-Used by the `ship`, `e2e` and `review` skills.
+Used by the `deliver`, `e2e` and `review` skills.
 
 ## Worktree tripwire
 
@@ -108,7 +108,7 @@ Fix without asking when the finding is a confirmed bug, or the spec (Decisions, 
 
 ## Implementer agents
 
-Every subagent that writes code (each implementer in /ship Step 1, a fix implementer in any round) is started with `model: "opus"` and `effort: "medium"`. The checker session keeps its own model. A running agent cannot be re-pinned: let it finish its in-flight commit, then start the next one pinned.
+Every subagent that writes code (each implementer in /deliver Step 1, a fix implementer in any round) is started with `model: "opus"` and `effort: "medium"`. The checker session keeps its own model. A running agent cannot be re-pinned: let it finish its in-flight commit, then start the next one pinned.
 
 ## Stop rules
 
