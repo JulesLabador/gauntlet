@@ -1,6 +1,6 @@
 ---
 name: e2e
-description: Prove a branch works live — test every Acceptance item of a spec on its real surface (API, CLI, web, desktop, iOS), have a skeptic re-run each reported bug, fix the confirmed ones with mutation-checked tests, and loop (up to 5 rounds) until every item passes with checked proof — screenshots or video for UI items, one walkthrough video per UI surface on the final round. Use when the user types /e2e, or says "QA this branch", "prove it works", "validate this against the spec", "e2e test this and fix what breaks", or similar. /ship runs it for its QA steps.
+description: Prove a branch works live — test every Acceptance item of a spec on its real surface (API, CLI, web, desktop, iOS), have a skeptic re-run each reported bug, fix the confirmed ones with mutation-checked tests, and loop (up to 5 rounds) until every item passes with checked proof — screenshots or video for UI items, one walkthrough video per UI surface on the final round. Use when the user types /e2e, or says "QA this branch", "prove it works", "validate this against the spec", "e2e test this and fix what breaks", or similar. /deliver runs it for its QA steps.
 argument-hint: "[--state <folder>] [--final] [--testers 2] [spec path]"
 ---
 
@@ -8,17 +8,17 @@ argument-hint: "[--state <folder>] [--final] [--testers 2] [spec path]"
 
 Prove, live and with files a reader can open, that the branch does what its spec's Acceptance items say. Fixing a confirmed bug never needs the user's approval.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Commit discipline, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user).
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Commit discipline, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user).
 
 Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js` and its `gauntlet:skeptic` agent.
 
 ## Step 0: Set up
 
-**Called by /ship** (`--state <folder>` given): the branch, spec, state folder and evidence folder (`<repo root>/.context/ship/<slug>/evidence/`) already exist. Use them and go to Step 1.
+**Called by /deliver** (`--state <folder>` given): the branch, spec, state folder and evidence folder (`<repo root>/.context/ship/<slug>/evidence/`) already exist. Use them and go to Step 1.
 
 **Otherwise:**
 1. **Spec.** Use the argument if it is a file, else a `.specs/*.md` file the branch adds or changes (`git diff --name-only origin/main...HEAD -- .specs`). It must have `## Acceptance` with every item starting with a surface tag (`[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`). If there is no such spec, **stop** and say so; do not invent Acceptance items.
-2. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix) with `state.md`, `decisions.md` and `questions.md`, plus the evidence folder `<repo root>/.context/ship/<slug>/evidence/`, in the formats and ignore rule /ship uses. If it already exists, resume from `state.md`.
+2. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix) with `state.md`, `decisions.md` and `questions.md`, plus the evidence folder `<repo root>/.context/ship/<slug>/evidence/`, in the formats and ignore rule /deliver uses. If it already exists, resume from `state.md`.
 
 ## Step 1: Surfaces
 
@@ -58,7 +58,7 @@ Write `qa.md` in the state folder, replacing any earlier one:
 
 QA is **done** when every Acceptance item passed in the last round with a `test -s`-confirmed file, every UI item (`[desktop]`, `[ios]`, `[web]`) passed on a screenshot or video, and with `--final`, every UI surface has a confirmed walkthrough video, and `processes.md` has no line still marked `running`.
 
-Then build the evidence page, done or not: `python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`. It writes `index.html` there: the final result a user would see, built from the last round's folder only, with every image in one self-contained file, headed by its Acceptance item, result and surface, with numbered boxes over what matters and, under the image, what it proves and its context, from the testers' `images.json` entries. Images are grouped by their `feature`. The page has two columns: a sticky contents sidebar (briefing sections, then each feature and each image) and the content. An entry with a `before` shot of the same screen (a `before/` repro) shows it in a Before column beside the image. Before building, read every `images.json` and make the same feature carry the same name on every surface, so the web and iOS shots of one screen land in one group; give any entry without a `feature` one. An image under "Not described" has no entry: view it, add its `look_for` and marks to its folder's `images.json`, and rebuild until that section is gone. A `briefing.json` in the evidence folder (written by /ship at the end) is rendered above the evidence; leave it in place when you rebuild. Then open the page and the folder, where the videos stay: `open "<evidence folder>/index.html" "<evidence folder>"` on macOS (`xdg-open` each on Linux).
+Then build the evidence page, done or not: `python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`. It writes `index.html` there: the final result a user would see, built from the last round's folder only, with every image in one self-contained file, headed by its Acceptance item, result and surface, with numbered boxes over what matters and, under the image, what it proves and its context, from the testers' `images.json` entries. Images are grouped by their `feature`. The page has two columns: a sticky contents sidebar (briefing sections, then each feature and each image) and the content. An entry with a `before` shot of the same screen (a `before/` repro) shows it in a Before column beside the image. Before building, read every `images.json` and make the same feature carry the same name on every surface, so the web and iOS shots of one screen land in one group; give any entry without a `feature` one. An image under "Not described" has no entry: view it, add its `look_for` and marks to its folder's `images.json`, and rebuild until that section is gone. A `briefing.json` in the evidence folder (written by /deliver at the end) is rendered above the evidence; leave it in place when you rebuild. Then open the page and the folder, where the videos stay: `open "<evidence folder>/index.html" "<evidence folder>"` on macOS (`xdg-open` each on Linux).
 
-**Called by /ship:** return to it with done or not done; /ship handles escalations and the report.
+**Called by /deliver:** return to it with done or not done; /deliver handles escalations and the report.
 **Otherwise:** ask the queued questions per **Asking the user**, then report done or not done with the `qa.md` table.

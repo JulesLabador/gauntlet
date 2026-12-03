@@ -52,26 +52,26 @@ To update later: `/plugin marketplace update gauntlet` in Claude Code, or `codex
 
 ## Skills
 
-In Claude Code, type the slash command. In Codex, mention the skill with `$` (for example `$gauntlet:ship`) or ask for it by name ("run gauntlet ship on .specs/csv-export.md").
+In Claude Code, type the slash command. In Codex, mention the skill with `$` (for example `$gauntlet:deliver`) or ask for it by name ("run gauntlet deliver on .specs/csv-export.md").
 
 | Skill | What it does | Arguments |
 |---|---|---|
 | `grill` | Questions you about a plan until every decision is settled, then writes the spec and an HTML explainer of its decisions. | your idea, in words |
 | `grill-lite` | Up to three rounds of questions on a small change, then a tight spec and its HTML explainer. | your idea, in words |
-| `fix` | Reproduces a bug, finds its root cause, shows the diagnosis and proposed fix in an HTML page, asks up to three rounds of questions, then writes a bug spec for `ship-lite` or `ship`. Changes no code. | the bug report: steps, error or stack trace |
-| `ship` | The whole run: spec → code → live QA → review → PR → CI → ready to merge. | `<spec path \| bug description> [--testers 2]` |
-| `ship-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. For small changes. | a spec path, or a description of the change |
+| `fix` | Reproduces a bug, finds its root cause, shows the diagnosis and proposed fix in an HTML page, asks up to three rounds of questions, then writes a bug spec for `deliver-lite` or `deliver`. Changes no code. | the bug report: steps, error or stack trace |
+| `deliver` | The whole run: spec → code → live QA → review → PR → CI → ready to merge. | `<spec path \| bug description> [--testers 2]` |
+| `deliver-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. For small changes. | a spec path, or a description of the change |
 | `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path] [--testers 2]` |
 | `review` | Commits the branch, runs a review loop that fixes real bugs, opens the PR, and gets CI green. | `[spec path or what the branch should do]` |
 | `crossexam` | One review of a diff by several independent reviewers — including a spec check, and with `--max` in Claude Code a proof of the change's safety by running real code — deduplicated, checked and sorted by a lead reviewer. Changes nothing. | `[branch, SHA, "last N commits", or empty for uncommitted] [--rules \| --shallow \| --max] [--spec <path>]` |
 | `pr-review-wait` | Waits for CI, fixes what fails, and answers any review comment a person left. | `<PR number or URL>` |
 | `write-tests` | Picks the cheapest test that proves a behaviour (unit first, UI tests only for what a running UI alone shows) and writes it on fakes: no real accounts, backend or live data. The other skills follow it whenever they write a test. | what you're testing, or a slow suite |
 
-In Claude Code, `ship` and `ship-lite` run only when you call them. The other skills, and in Codex all ten, can also start on their own when your request matches them.
+In Claude Code, `deliver` and `deliver-lite` run only when you call them. The other skills, and in Codex all ten, can also start on their own when your request matches them.
 
 ## The spec
 
-`ship` and `e2e` work from a spec file in `.specs/`. `grill` writes it for you, but you can write it by hand. It needs these exact headings:
+`deliver` and `e2e` work from a spec file in `.specs/`. `grill` writes it for you, but you can write it by hand. It needs these exact headings:
 
 ```markdown
 # CSV export
@@ -89,7 +89,7 @@ In Claude Code, `ship` and `ship-lite` run only when you call them. The other sk
 - Excel (.xlsx) export.
 ```
 
-Every Acceptance item starts with the surface where it is tested: `[api]`, `[web]`, `[desktop]`, `[ios]` or `[cli]`. QA tests each item there and saves proof. For a bug fix, add a `## Bug` section with repro steps and expected vs actual results; `ship` can write that spec for you from a plain bug description.
+Every Acceptance item starts with the surface where it is tested: `[api]`, `[web]`, `[desktop]`, `[ios]` or `[cli]`. QA tests each item there and saves proof. For a bug fix, add a `## Bug` section with repro steps and expected vs actual results; `deliver` can write that spec for you from a plain bug description.
 
 ## Example: a feature from idea to merge-ready PR
 
@@ -104,10 +104,10 @@ Every Acceptance item starts with the surface where it is tested: `[api]`, `[web
 **2. Ship it.**
 
 ```
-/gauntlet:ship .specs/csv-export.md
+/gauntlet:deliver .specs/csv-export.md
 ```
 
-(In Codex: `$gauntlet:ship .specs/csv-export.md`.) You can walk away now. `ship`:
+(In Codex: `$gauntlet:deliver .specs/csv-export.md`.) You can walk away now. `deliver`:
 
 1. Makes a branch `<your-github-user>/<mmm-dd>-csv-export` in its own git worktree, so your main checkout and other sessions are untouched.
 2. Writes the code and tests, in small commits: code first, then tests, then docs.
@@ -137,13 +137,13 @@ You don't need the full run:
 /gauntlet:e2e --testers 2 .specs/csv-export.md   # same, two testers per surface
 /gauntlet:review                              # take a finished branch to a reviewed PR
 /gauntlet:pr-review-wait 123                  # get PR #123 through CI
-/gauntlet:ship "Saving a report with an emoji title crashes the page"   # bug fix
-/gauntlet:ship-lite "Delete failed uploads after 30 days"                # small change, one pass per stage
+/gauntlet:deliver "Saving a report with an emoji title crashes the page"   # bug fix
+/gauntlet:deliver-lite "Delete failed uploads after 30 days"                # small change, one pass per stage
 ```
 
 In Codex, write the same with `$` instead of `/`.
 
-## How ship works
+## How deliver works
 
 Your session is the **checker**. It never writes the feature code itself. It starts subagents to do the work, checks what they report, and decides what happens next. The diagrams below show each stage. GitHub renders them; elsewhere, paste them into [mermaid.live](https://mermaid.live).
 
@@ -151,7 +151,7 @@ Your session is the **checker**. It never writes the feature code itself. It sta
 
 ```mermaid
 flowchart TD
-  A["/gauntlet:ship spec-or-bug-text"] --> G{"Step 0: gate"}
+  A["/gauntlet:deliver spec-or-bug-text"] --> G{"Step 0: gate"}
   G -- "text asks for a feature" --> X1["Stop: run /gauntlet:grill first"]
   G -- "spec missing a heading or surface tag" --> X2["Stop: name what is missing"]
   G -- "text describes a bug" --> B["Write a bug spec in .specs/<br/>you approve it"]
@@ -253,7 +253,7 @@ Each subagent is pinned to a model, and some to a reasoning effort. "Inherited" 
 | Agent | Where it runs | Model | Effort | Set in |
 |---|---|---|---|---|
 | Checker | your session, all steps | your session's | your session's | not pinned |
-| Implementer | Step 1, and any fix handed off in a QA or review round | Opus | medium | `skills/ship/references/delivery-rules.md` (Implementer agents) |
+| Implementer | Step 1, and any fix handed off in a QA or review round | Opus | medium | `skills/deliver/references/delivery-rules.md` (Implementer agents) |
 | QA tester | Step 2 and final pass | Sonnet | inherited | `workflows/ship-qa-round.js` |
 | Skeptic | Step 2 and final pass, one per reported bug | Sonnet | high | `agents/skeptic.md` |
 | ponytail-review | Step 3 and final pass | Sonnet | inherited | `workflows/ship-local-review-round.js` |
@@ -281,10 +281,10 @@ Crossexam's own agents, all in `workflows/crossexam.js`, by tier:
 
 Ship uses `deep` for the first review round and the final pass, and `shallow` for later review rounds.
 
-In Codex these pins do not apply: its subagents follow your Codex model settings, and **Running in Codex** in `skills/ship/references/delivery-rules.md` tells it to ignore prompt lines that name Claude models.
+In Codex these pins do not apply: its subagents follow your Codex model settings, and **Running in Codex** in `skills/deliver/references/delivery-rules.md` tells it to ignore prompt lines that name Claude models.
 
 ## How it runs in each tool
 
-The review and QA rounds are scripts in `workflows/*.js`. Claude Code runs them with its Workflow tool. Codex has no Workflow tool, so it follows a short playbook per round in `workflows/codex/` and uses its own subagents, with the prompts read from the same `.js` files. In Codex, `crossexam` does one review round and skips the blast-radius proof and the lead-reviewer sorting, which need `pstack` (a Claude Code plugin). The full mapping of Claude-only tools to Codex is under **Running in Codex** in `skills/ship/references/delivery-rules.md`.
+The review and QA rounds are scripts in `workflows/*.js`. Claude Code runs them with its Workflow tool. Codex has no Workflow tool, so it follows a short playbook per round in `workflows/codex/` and uses its own subagents, with the prompts read from the same `.js` files. In Codex, `crossexam` does one review round and skips the blast-radius proof and the lead-reviewer sorting, which need `pstack` (a Claude Code plugin). The full mapping of Claude-only tools to Codex is under **Running in Codex** in `skills/deliver/references/delivery-rules.md`.
 
 The skills stop every simulator, app, server and browser tab they start, and keep build output inside the worktree, because a run can last hours on a busy laptop.

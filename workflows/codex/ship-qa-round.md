@@ -1,6 +1,6 @@
 # ship-qa-round (Codex playbook)
 
-Codex version of `workflows/ship-qa-round.js`. The prompts and schemas live in that file; follow **Codex playbooks** in `skills/ship/references/delivery-rules.md` to build them.
+Codex version of `workflows/ship-qa-round.js`. The prompts and schemas live in that file; follow **Codex playbooks** in `skills/deliver/references/delivery-rules.md` to build them.
 
 Args: `{ surfaces: [{ surface, items, reason }], specPath, round, final, evidenceDir, repo, testersPerSurface }`.
 

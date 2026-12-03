@@ -1,6 +1,6 @@
 # ship-local-review-round (Codex playbook)
 
-Codex version of `workflows/ship-local-review-round.js`. The prompts and schemas live in that file; follow **Codex playbooks** in `skills/ship/references/delivery-rules.md` to build them.
+Codex version of `workflows/ship-local-review-round.js`. The prompts and schemas live in that file; follow **Codex playbooks** in `skills/deliver/references/delivery-rules.md` to build them.
 
 Args: `{ mode, spec, ledger, round, repo, auditBranch?, since? }` (`crossexamScript` is not needed). Compute `range` and `scope` as the script does.
 

@@ -1,6 +1,6 @@
 export const meta = {
   name: 'ship-qa-round',
-  description: 'One /ship QA round: test each surface live against the spec Acceptance items, then have a skeptic re-run every reported bug',
+  description: 'One /deliver QA round: test each surface live against the spec Acceptance items, then have a skeptic re-run every reported bug',
   phases: [
     { title: 'Test', detail: 'one tester per surface, or two splitting its items' },
     { title: 'Skeptic', detail: 'reproduce each reported bug from scratch' },

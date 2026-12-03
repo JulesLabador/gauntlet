@@ -1,6 +1,6 @@
 # crossexam (Codex playbook)
 
-Codex version of `workflows/crossexam.js`. The prompts, schemas and constants (`REPO_NOTE`, `CRITICAL`, `FINDING_FORMAT`, `ANGLES`, `THRESHOLD` = 0.6) live in that file; follow **Codex playbooks** in `skills/ship/references/delivery-rules.md` to build them.
+Codex version of `workflows/crossexam.js`. The prompts, schemas and constants (`REPO_NOTE`, `CRITICAL`, `FINDING_FORMAT`, `ANGLES`, `THRESHOLD` = 0.6) live in that file; follow **Codex playbooks** in `skills/deliver/references/delivery-rules.md` to build them.
 
 Args: `{ target, mode, repo?, spec? }`. Normalize `mode` with the script's `MODE` map (`quick` → `shallow`, `full` → `deep`, default `deep`).
 

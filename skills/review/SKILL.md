@@ -1,6 +1,6 @@
 ---
 name: review
-description: Take a branch whose code is already written to a reviewed PR — commit what is uncommitted, run a local multi-reviewer review loop that fixes verified bugs (up to 5 rounds), open or reuse the PR, then get CI green — asking the user only about design decisions, batched through the question tool. Use when the user types /review, or says "review and ship this", "open a PR and get it through review", "review this branch and fix what you find", "loop the reviews until clean", or similar. /ship runs it for its review steps.
+description: Take a branch whose code is already written to a reviewed PR — commit what is uncommitted, run a local multi-reviewer review loop that fixes verified bugs (up to 5 rounds), open or reuse the PR, then get CI green — asking the user only about design decisions, batched through the question tool. Use when the user types /review, or says "review and ship this", "open a PR and get it through review", "review this branch and fix what you find", "loop the reviews until clean", or similar. /deliver runs it for its review steps.
 argument-hint: "[--state <folder>] [spec path | what the branch should do]"
 ---
 
@@ -8,19 +8,19 @@ argument-hint: "[--state <folder>] [spec path | what the branch should do]"
 
 Carry a written branch through review to an open PR with CI green. The user is asked only about design decisions. Fixing a verified bug never needs their approval.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a Conductor workspace or other worktree).
 
 Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js`, the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js`, the skill `gauntlet:pr-review-wait`, and the plugins `ponytail`, `mattpocock-skills` and `pstack`. If one is missing, stop and say which.
 
 ## Step 0: Set up
 
-**Called by /ship** (`--state <folder>` given): the branch, commits, spec and state folder already exist. Use them and go to Step 1.
+**Called by /deliver** (`--state <folder>` given): the branch, commits, spec and state folder already exist. Use them and go to Step 1.
 
 **Otherwise:**
 1. **Branch.** On the default branch, create one per **Branch** in the shared rules. In a Conductor workspace or other worktree, `git switch -c` (it carries uncommitted work along). Otherwise never switch the checkout you started in, since other sessions may be working there: if it has uncommitted changes, ask in one AskUserQuestion which files belong to this delivery; then run the sweep and enter a worktree per **Worktree tripwire**, and copy those files in from the main checkout. The main checkout's copies stay as they are.
 2. **Commit.** Commit every uncommitted change in `git status --porcelain`, staged by explicit path (never `git add -A` / `commit -a`), split per **Commit discipline**.
 3. **Spec.** Use, in order: the argument if it is a file; a `.specs/*.md` file the branch adds or changes (`git diff --name-only origin/main...HEAD -- .specs`); otherwise the argument text plus the branch's commit messages (`git log origin/main..HEAD --format='%s%n%b'`). Pass the path or that text as `spec`.
-4. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix), with `state.md` (step, round, `runId` of the workflow round in flight), `ledger.md`, `decisions.md`, `questions.md`. Same formats as /ship. If it already exists, resume from `state.md`.
+4. **State folder** `$(git rev-parse --git-dir)/ship/<slug>/` (slug = branch name without the user/date prefix), with `state.md` (step, round, `runId` of the workflow round in flight), `ledger.md`, `decisions.md`, `questions.md`. Same formats as /deliver. If it already exists, resume from `state.md`.
 
 ## Step 1: Local review loop
 
@@ -55,6 +55,6 @@ Run the `gauntlet:pr-review-wait` skill: wait for CI, fix what fails, and answer
 
 First run the **Cleanup** stop and check for anything this skill started (test runs, simulators, servers).
 
-**Called by /ship:** return to it; /ship writes the report.
+**Called by /deliver:** return to it; /deliver writes the report.
 
 **Otherwise:** report in chat per **Report rules**, in plain words: what was fixed, what was dismissed and why, open questions, CI state, and any loop that hit the 5-round cap. Then send a PushNotification: "<branch>: PR #<n> reviewed — <N> fixed, <M> questions".

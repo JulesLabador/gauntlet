@@ -1,8 +1,8 @@
 ---
 name: grill-lite
-description: Up to three rounds of questions on a small change, then a tight .specs/<feature>.md that /gauntlet:ship-lite and /gauntlet:ship accept.
+description: Up to three rounds of questions on a small change, then a tight .specs/<feature>.md that /gauntlet:deliver-lite and /gauntlet:deliver accept.
 ---
-**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
 For small changes where the full `/gauntlet:grill` interview costs more than the change, but one round leaves the spec loose.
 
@@ -17,4 +17,4 @@ For small changes where the full `/gauntlet:grill` interview costs more than the
 
 4. Run `grep '^## ' <spec>` and confirm `## Decisions`, `## Acceptance` and `## Out of scope` are present and every Acceptance line starts with `[`.
 
-5. Build the spec **explainer**, `.context/grill/<feature>/explainer.html`, per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`, sized to the change: a section only for each Decision that changes behaviour or a screen. A "(default, not asked)" Decision shares one section. `open` it, then give the user the spec path, the explainer path and the command `/gauntlet:ship-lite <path>`.
+5. Build the spec **explainer**, `.context/grill/<feature>/explainer.html`, per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`, sized to the change: a section only for each Decision that changes behaviour or a screen. A "(default, not asked)" Decision shares one section. `open` it, then give the user the spec path, the explainer path and the command `/gauntlet:deliver-lite <path>`.

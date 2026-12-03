@@ -1,11 +1,11 @@
 ---
-name: ship
-description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to a merge-ready PR unattended — implement, QA loop, local review loop, PR, CI, final pass — and stop only for decisions the spec does not settle. Also takes a plain bug description instead of a spec. Only runs when the user types /ship; never invoke it on your own inference.
+name: deliver
+description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to a merge-ready PR unattended — implement, QA loop, local review loop, PR, CI, final pass — and stop only for decisions the spec does not settle. Also takes a plain bug description instead of a spec. Only runs when the user types /deliver; never invoke it on your own inference.
 argument-hint: "<path to spec .md> | <bug description> [--testers 2]"
 disable-model-invocation: true
 ---
 
-# ship
+# deliver
 
 Carry one spec from approved to merge-ready without the user watching. The user is pinged for two things only: a decision the spec does not settle, and "ready to merge". Merging is theirs.
 
@@ -71,7 +71,7 @@ When a check fails, send the gaps, each with file:line and what the spec expects
 
 ## Step 2: QA loop
 
-Run the `gauntlet:e2e` skill with args `--state <abs state folder> <spec path>`, plus `--testers 2` when /ship got it. It tests every Acceptance item live, fixes confirmed bugs with mutation-checked tests, checks the proof files, and writes `qa.md` in the state folder. Escalations it queues go in this run's `questions.md`. When it returns, continue here.
+Run the `gauntlet:e2e` skill with args `--state <abs state folder> <spec path>`, plus `--testers 2` when /deliver got it. It tests every Acceptance item live, fixes confirmed bugs with mutation-checked tests, checks the proof files, and writes `qa.md` in the state folder. Escalations it queues go in this run's `questions.md`. When it returns, continue here.
 
 ## Step 3: Review, PR and CI
 
