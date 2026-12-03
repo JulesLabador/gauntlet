@@ -29,6 +29,6 @@ If the text asks for something new or changed on purpose rather than describing 
    - `## Acceptance`: the repro as the first item, tagged with its surface, plus one item per other broken path being fixed and per data repair;
    - `## Out of scope`: each option the user turned down and each broken path left out.
 
-6. Run `grep '^## ' <spec>` and confirm `## Bug`, `## Decisions`, `## Acceptance` and `## Out of scope` are present and every Acceptance line starts with `[`.
+6. Run `grep '^## ' <spec>` and confirm `## Bug`, `## Decisions`, `## Acceptance` and `## Out of scope` are present and every Acceptance line starts with `[`. Then run the **cold read** in step 4 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`; its one round of questions comes on top of the three.
 
 7. Turn the diagnosis page into the spec's explainer: replace **Questions** with one section per Decision (tagged `Decision N`, and `your pick` where the user overrode the recommendation) and add the **Out of scope** table. Reload it, then give the user the spec path, the page path, and the next command: `/gauntlet:deliver-lite <spec>` when the fix stays in one place, `/gauntlet:deliver <spec>` when it reaches several callers, repairs data or changes a contract.
