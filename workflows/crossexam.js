@@ -378,6 +378,7 @@ Then convert the skill's two reports into the structured output:
 - Each Spec finding (missing/partial requirement, scope creep, wrong implementation) becomes a finding with axis "spec" and spec_quote = the spec line it quotes. Anchor a missing requirement on the file where it belongs, or the spec file line 1 if none.
 - Each hard violation of a documented standard becomes a finding with axis "standards" and spec_quote "".
 - Each baseline smell or other judgement call goes in judgement_calls, never in findings.
+- A spec's silence is not permission: behaviour any user of this feature would expect, which the spec never mentions and the diff gets wrong or leaves out, goes in judgement_calls, saying what a user would expect, so a person sees it.
 priority: 1 for a requirement the code gets wrong or misses, 2 for scope creep or a standards breach.
 Set ran=false with the reason in detail if the skill could not be invoked.`,
     { phase: 'Review', label: 'review:mattpocock', model: 'sonnet', schema: MATT_SCHEMA }
