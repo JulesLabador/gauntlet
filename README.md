@@ -58,6 +58,7 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 |---|---|---|
 | `grill` | Questions you about a plan until every decision is settled, then writes the spec and an HTML explainer of its decisions. | your idea, in words |
 | `grill-lite` | Up to three rounds of questions on a small change, then a tight spec and its HTML explainer. | your idea, in words |
+| `fix` | Reproduces a bug, finds its root cause, shows the diagnosis and proposed fix in an HTML page, asks up to three rounds of questions, then writes a bug spec for `ship-lite` or `ship`. Changes no code. | the bug report: steps, error or stack trace |
 | `ship` | The whole run: spec → code → live QA → review → PR → CI → ready to merge. | `<spec path \| bug description> [--testers 2]` |
 | `ship-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. For small changes. | a spec path, or a description of the change |
 | `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path] [--testers 2]` |
@@ -66,7 +67,7 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 | `pr-review-wait` | Waits for CI, fixes what fails, and answers any review comment a person left. | `<PR number or URL>` |
 | `write-tests` | Picks the cheapest test that proves a behaviour (unit first, UI tests only for what a running UI alone shows) and writes it on fakes: no real accounts, backend or live data. The other skills follow it whenever they write a test. | what you're testing, or a slow suite |
 
-In Claude Code, `ship` and `ship-lite` run only when you call them. The other skills, and in Codex all nine, can also start on their own when your request matches them.
+In Claude Code, `ship` and `ship-lite` run only when you call them. The other skills, and in Codex all ten, can also start on their own when your request matches them.
 
 ## The spec
 

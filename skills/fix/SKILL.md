@@ -1,0 +1,34 @@
+---
+name: fix
+description: Take a bug report, find its root cause, show the diagnosis and proposed fix in one HTML page, settle the fix in up to three rounds of questions, then write the .specs/<bug>.md with a ## Bug section that /gauntlet:ship-lite and /gauntlet:ship accept. Use when the user hands over a bug ("this is broken", "X happens instead of Y", an error, a stack trace, a failing test) and wants it diagnosed and specced before any code changes.
+---
+**Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/ship/references/delivery-rules.md` for the Claude-only tools and paths below.
+
+Diagnose first, change nothing. This skill writes no fix: it ends with a spec that `/gauntlet:ship-lite` or `/gauntlet:ship` implements.
+
+If the text asks for something new or changed on purpose rather than describing wrong existing behaviour, it is a feature: stop and say to run `/gauntlet:grill-lite` or `/gauntlet:grill`.
+
+1. **Reproduce.** Read the code the report points at, then reproduce the bug on its surface (`[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`) or in a failing test, the cheapest way that shows it. Save the evidence (command and output, screenshot, failing test) under `.context/fix/<bug>/` (if `git check-ignore -q .context` fails, append `.context/` to `$(git rev-parse --git-common-dir)/info/exclude`). If it will not reproduce, ask once with what you tried; never diagnose a bug you could not see. When the cause is not obvious from the code, call the Skill tool with `mattpocock-skills:diagnosing-bugs` and follow it.
+
+2. **Root cause.** Trace the symptom back to the first place the code goes wrong, and grep every caller of that code: the fix belongs there, not where the symptom shows. List the other places the same cause breaks, and any data the bug has already written wrong.
+
+3. **Diagnosis page.** Copy `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer-template.html` to `.context/fix/<bug>/diagnosis.html` and keep its layout and drawing rules (`${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`, **Drawing**). Sections, in order:
+   - **Bug**: repro steps, expected vs actual, and the evidence from step 1.
+   - **Root cause**: a diagram of the flow with the failing step marked in red, the file and line, and a one-line caption saying why it fails.
+   - **Blast radius**: every caller or path the same cause reaches, and any bad data already written.
+   - **Proposed fix**: a Before | After of the code or the flow at the root cause, with the recommended fix marked. When two reasonable fixes exist, one panel per option, labelled as in the questions.
+   - **Questions**: one words-only section per open fork, numbered Q1, Q2, ... as asked.
+
+   `open` it.
+
+4. **Ask** in rounds, at most **three**, as in step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill-lite/SKILL.md`: one AskUserQuestion call per round (`mcp__conductor__AskUserQuestion` in Conductor), at most 4 questions, recommended option first, each naming its section of the diagnosis page. Ask only real forks the code does not settle, typically: which fix when there are two; whether to repair data the bug already wrote; whether the other broken paths are fixed now or left out; a behaviour change a caller or user would notice. Update the **Questions** section before each round. A fork still open after round three becomes a Decision on the recommended option, marked "(default, not asked)". A bug with one obvious fix gets no questions.
+
+5. **Spec.** Write `.specs/<bug>.md` in the format of step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`:
+   - `## Bug`: repro steps, expected vs actual, and the root cause (file, line, why);
+   - `## Decisions`: the fix and each answer, one line each with its reason;
+   - `## Acceptance`: the repro as the first item, tagged with its surface, plus one item per other broken path being fixed and per data repair;
+   - `## Out of scope`: each option the user turned down and each broken path left out.
+
+6. Run `grep '^## ' <spec>` and confirm `## Bug`, `## Decisions`, `## Acceptance` and `## Out of scope` are present and every Acceptance line starts with `[`.
+
+7. Turn the diagnosis page into the spec's explainer: replace **Questions** with one section per Decision (tagged `Decision N`, and `your pick` where the user overrode the recommendation) and add the **Out of scope** table. Reload it, then give the user the spec path, the page path, and the next command: `/gauntlet:ship-lite <spec>` when the fix stays in one place, `/gauntlet:ship <spec>` when it reaches several callers, repairs data or changes a contract.
