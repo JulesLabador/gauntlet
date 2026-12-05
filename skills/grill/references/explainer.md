@@ -7,14 +7,18 @@ Start from `explainer-template.html` in this folder: copy it to `.context/grill/
 ## Sections, in order
 
 1. **At a glance**: one diagram of the whole design (what goes in, the parts, what comes out), with a one-line caption.
-2. **Context**: the facts the decisions rest on, found while grilling (the current behaviour, the cases a design must cover), as a table or a before diagram.
-3. **One section per Decision**, numbered and titled as in the spec, tagged `Decision N` (and `your pick` where the user overrode the recommendation). Each holds:
+2. **Schema and architecture**: two diagrams of the system as it will be after this spec, built from the real code. Read the schema, routes and services on the branch the work builds on; never guess a table, column or file name.
+   - **Schema**: every table the flow reads or writes, with its key columns. Mark new columns green (`--good`), removed ones red and struck through (`--bad`), and columns that stay but are no longer read or written gray. Draw every foreign key with its ON DELETE rule. Label what each table means in the design (for example "one item's mention of a person" vs "the person"). When the spec changes no stored data, skip this diagram and say so.
+   - **Architecture**: the end-to-end path as lanes, one per trigger (for example "email arrives", "page loads", "advisor acts", "filing"). Each lane is a row of boxes with arrows through every route, service, job, model call and table it touches. Show what is written where, inside which transaction or lock, and the failure path. Name the real file or module in small text under each box, and outline new pieces green with a "NEW" tag.
+   Keep labels from overlapping: boxes wide enough for their text, and at most about four short lines per box.
+3. **Context**: the facts the decisions rest on, found while grilling (the current behaviour, the cases a design must cover), as a table or a before diagram.
+4. **One section per Decision**, numbered and titled as in the spec, tagged `Decision N` (and `your pick` where the user overrode the recommendation). Each holds:
    - the picture that explains it: a Before | After diagram for a change in flow or behaviour, a worked example (code, a request and response, a decoded value) for a mechanism, a flowchart for a rule with outcomes;
    - a `.why` line: the reason from the spec, plus the cost when the decision has one.
    Related decisions may share a section, titled with both numbers.
-4. **What users see**: Before | After mockups of every screen the spec changes, with each new control outlined (`.link.new`). Say which screens look unchanged.
-5. **Rollout**: a timeline of this work and its related tickets, with what each one deletes or depends on.
-6. **Out of scope**: a table of every Out of scope line and where it goes (a ticket, or "not planned").
+5. **What users see**: Before | After mockups of every screen the spec changes, with each new control outlined (`.link.new`). Say which screens look unchanged.
+6. **Rollout**: a timeline of this work and its related tickets, with what each one deletes or depends on.
+7. **Out of scope**: a table of every Out of scope line and where it goes (a ticket, or "not planned").
 
 ## Drawing
 
@@ -24,4 +28,4 @@ Start from `explainer-template.html` in this folder: copy it to `.context/grill/
 
 ## Done
 
-The explainer is done when every Decision in the spec has a section with a picture and a reason, every screen the spec changes has a Before | After mockup, every Out of scope line is in the table, and the page is open in the browser.
+The explainer is done when every Decision in the spec has a section with a picture and a reason, the Schema and architecture section shows every table the flow touches (or says no stored data changes) and every lane from trigger to result, every screen the spec changes has a Before | After mockup, every Out of scope line is in the table, and the page is open in the browser.
