@@ -13,6 +13,9 @@ the proof. Keys, each optional except "summary":
   "diagrams": [{"title", "caption", "before", "after"}] inline SVG strings drawn side by side under
                                            "Before" and "After" labels, above how_it_works ("svg" alone: one full-width panel),
   "how_it_works": [str]                    the flow end to end, one plain step per entry,
+  "schema": [{"table", "change", "purpose", "columns": [{"name", "type", "null", "note", "change"}], "rules": [str]}]
+                                           every table the change adds, alters or drops; "change" is new|changed|dropped on
+                                           the table and new|changed|dropped on a column of a changed table,
   "for_developers": [{"title", "text"}]    patterns to copy, new reusable pieces, changed contracts,
   "risks": [{"title", "text"}]             overlapping branches, platform limits, known rough edges,
   "decisions": [{"decision", "why"}], "verified": [str], "not_verified": [str],
@@ -115,6 +118,24 @@ def diagram(x: dict) -> str:
     return f'<div class="diagram"><h3>{esc(x.get("title", ""))}</h3>{body}<p class="cap">{esc(x.get("caption", ""))}</p></div>'
 
 
+def schema_table(x: dict) -> str:
+    def badge(change) -> str:
+        return f'<span class="chg {esc(change)}">{esc(change)}</span>' if change else ""
+
+    rows = "".join(
+        f'<tr class="{esc(c.get("change", ""))}"><td><code>{esc(c["name"])}</code>{badge(c.get("change"))}</td><td><code>{esc(c.get("type", ""))}</code></td>'
+        f'<td>{"yes" if c.get("null") else "no"}</td><td>{esc(c.get("note", ""))}</td></tr>'
+        for c in x.get("columns") or []
+    )
+    rules = "".join(f"<li>{esc(r)}</li>" for r in x.get("rules") or [])
+    return (
+        f'<div class="diagram schema"><h3><code>{esc(x["table"])}</code>{badge(x.get("change"))}</h3><p>{esc(x.get("purpose", ""))}</p>'
+        + (f"<table><tr><th>Column</th><th>Type</th><th>Null</th><th>What it holds</th></tr>{rows}</table>" if rows else "")
+        + (f"<ul>{rules}</ul>" if rules else "")
+        + "</div>"
+    )
+
+
 def followup(x: dict) -> str:
     ticket = x.get("ticket")
     if ticket and x.get("url"):
@@ -148,6 +169,7 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
     pictures = items("diagrams", diagram)
     steps = items("how_it_works", lambda x: f"<li>{esc(x)}</li>")
     out += section("How it works", pictures + (f"<ol class='flow'>{steps}</ol>" if steps else ""))
+    out += section("Database schema", items("schema", schema_table))
     out += section("For developers", items("for_developers", lambda x: f'<div class="row"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
     out += section("Risks to watch", items("risks", lambda x: f'<div class="row risk"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
     rows = items("decisions", lambda x: f'<tr><td>{esc(x["decision"])}</td><td>{esc(x.get("why", ""))}</td></tr>')
@@ -220,6 +242,8 @@ h3 .surface,.toc .surface{font-size:11px;text-transform:uppercase;padding:1px 6p
 article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
 .links{display:flex;flex-wrap:wrap;gap:8px}.link{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none}.link:hover{border-color:var(--fg)}
 .follow .row{border-left:3px solid var(--ok)}.ticket{display:inline-block;margin:0 0 6px;font:700 12px ui-monospace,monospace;padding:2px 8px;border-radius:6px;background:var(--ok);color:#fff;text-decoration:none}.ticket.none{background:var(--mark)}
+.schema table{margin:10px 0 0;font-size:14px}.schema th{text-align:left;font-size:12px;text-transform:uppercase;color:var(--muted);padding:0 12px 6px 0}.schema td,.schema td:first-child{width:auto;font-weight:400;padding:6px 12px 6px 0}.schema td:last-child{width:50%}
+.schema code{font:13px ui-monospace,monospace}.chg{font:700 11px system-ui,sans-serif;text-transform:uppercase;padding:1px 6px;border-radius:6px;margin-left:8px;color:#fff;background:var(--muted)}.chg.new{background:var(--ok)}.chg.dropped{background:var(--mark)}.schema tr.dropped code{text-decoration:line-through}
 .ok{color:var(--ok)}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
 @media (max-width:900px){.layout{display:block}.toc{position:static;max-height:none;margin:16px 0}.pair{grid-template-columns:1fr}.tile{width:100%;margin-right:0}}
 </style></head><body><div class="layout">{nav}<main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under Links and sit in the folder.</p>{body}</main></div></body></html>"""

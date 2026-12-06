@@ -12,6 +12,7 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 | `changes` | `[{title, text}]` | What changed for the people using the product, two to six tiles. |
 | `diagrams` | `[{title, caption, before, after}]` | One before-and-after data-flow diagram per flow or boundary the change moves: services as lanes, numbered arrows for what moves between them, and where data is stored. No cap; shown above `how_it_works`. See **Diagrams** below. |
 | `how_it_works` | `[string]` | The change traced end to end, one step per entry: what the user does, what each part of the system then does, where data is stored, and what the user sees. This is how the reader learns how the change works. Write the real path, including the checks and the failure behaviour. |
+| `schema` | `[{table, change, purpose, columns, rules}]` | Every table the change adds, alters or drops, column by column. Required whenever the diff has a migration. See **Schema** below. |
 | `for_developers` | `[{title, text}]` | What an engineer touching this code next must know: the new pattern to copy (and the old one it replaces), new routes, helpers or components others will reuse, and every changed contract, URL format, schema or config. Name the file or function here; this section is for the person who writes the next change. |
 | `risks` | `[{title, text}]` | What could bite after merge: overlap with other open branches or PRs touching the same files (name them), browser, OS or platform limits, behaviour that ships knowingly imperfect, and anything that needs watching in production. Say who or what it affects and the mitigation. |
 | `decisions` | `[{decision, why}]` | Every decision that shapes behaviour, especially the ones the user made. Leave out internal mechanics. |
@@ -39,6 +40,16 @@ Build each panel with `python3 ${CLAUDE_PLUGIN_ROOT}/skills/deliver/scripts/sequ
 
 A panel you draw by hand (a boundary map) is an inline `<svg>` string with a `viewBox`, no fixed width or height, and no scripts or external references. The page scales each panel to half the content width, so draw it narrower than wide or keep the labels large, and give both panels the same `viewBox` so their boxes line up. Use the page's colour tokens so it reads in light and dark mode: `var(--card)` for box fills, `var(--line)` for borders and arrows, `currentColor` for text, `var(--ok)` for what improved and `var(--mark)` for what was wrong or removed. Keep labels to a few words per box, and give each diagram a one-line `caption` that says what to notice.
 
+## Schema
+
+Whenever the change adds, alters or drops a table, `schema` outlines it so the reader can judge the data model without opening a migration. One entry per table:
+- `table`: its real name. `change`: `new`, `changed` or `dropped`.
+- `purpose`: one or two sentences. What one row is, what creates it and what deletes it. For a new table, also why an existing table could not hold it: name the tables that were considered.
+- `columns`: `[{name, type, null, note, change}]`. A new table lists every column. A changed table lists the columns that are new, altered or dropped, each with `change` set, plus the key columns needed to read them. `type` is the database type, `null` is true when the column allows null, and `note` says in plain words what it holds. When a column points at data kept elsewhere (a storage key for a file in object storage), the note says so.
+- `rules`: one line each for the primary key, every unique rule and what it prevents, every foreign key with its ON DELETE rule, every check, and every index with the query it serves.
+
+Read the columns from the migration and the schema file on the branch, never from memory, and check them against the real database after the migration has run (`\d <table>` in psql or the same from `information_schema`). A change with no migration has no `schema` key, and `for_developers` says "No schema change".
+
 ## Done
 
 The briefing is done when:
@@ -46,6 +57,7 @@ The briefing is done when:
 - every Acceptance item appears in `verified` or `not_verified`;
 - `diagrams` holds a before-and-after data flow between services for the change's main flow and for each other trigger or boundary the change moves, with every service as a lane and every store's writes shown;
 - `for_developers` says where the data lives and gives a command that shows it, with the result of running it;
+- `schema` has an entry for every table a migration in the diff adds, alters or drops, with every column of a new table and every key, cascade and index, checked against the migrated database;
 - `how_it_works` covers the path from the user's first action to the result they see;
 - `for_developers` names every new reusable piece and every changed contract, or the run changed none and the section says so;
 - `risks` names every open branch or PR found touching the same files, and every platform limit the run met.
