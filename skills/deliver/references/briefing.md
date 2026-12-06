@@ -12,6 +12,7 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 | `changes` | `[{title, text}]` | What changed for the people using the product, two to six tiles. |
 | `diagrams` | `[{title, caption, before, after}]` | One before-and-after data-flow diagram per flow or boundary the change moves: services as lanes, numbered arrows for what moves between them, and where data is stored. No cap; shown above `how_it_works`. See **Diagrams** below. |
 | `how_it_works` | `[string]` | The change traced end to end, one step per entry: what the user does, what each part of the system then does, where data is stored, and what the user sees. This is how the reader learns how the change works. Write the real path, including the checks and the failure behaviour. |
+| `schema_map` | `{caption, areas: [{name, tables}]}` | Every table in the database, grouped by area, with the tables this change adds, alters or drops highlighted. Required whenever `schema` is. See **Schema** below. |
 | `schema` | `[{table, change, purpose, columns, rules}]` | Every table the change adds, alters or drops, column by column. Required whenever the diff has a migration. See **Schema** below. |
 | `for_developers` | `[{title, text}]` | What an engineer touching this code next must know: the new pattern to copy (and the old one it replaces), new routes, helpers or components others will reuse, and every changed contract, URL format, schema or config. Name the file or function here; this section is for the person who writes the next change. |
 | `risks` | `[{title, text}]` | What could bite after merge: overlap with other open branches or PRs touching the same files (name them), browser, OS or platform limits, behaviour that ships knowingly imperfect, and anything that needs watching in production. Say who or what it affects and the mitigation. |
@@ -48,6 +49,8 @@ Whenever the change adds, alters or drops a table, `schema` outlines it so the r
 - `columns`: `[{name, type, null, note, change}]`. A new table lists every column. A changed table lists the columns that are new, altered or dropped, each with `change` set, plus the key columns needed to read them. `type` is the database type, `null` is true when the column allows null, and `note` says in plain words what it holds. When a column points at data kept elsewhere (a storage key for a file in object storage), the note says so.
 - `rules`: one line each for the primary key, every unique rule and what it prevents, every foreign key with its ON DELETE rule, every check, and every index with the query it serves.
 
+Above the per-table entries, `schema_map` shows where the change sits in the whole data model. List **every** table in the database after the migrations have run (from the schema file or `information_schema.tables`; count them and check the count matches), each in exactly one area. An area is a part of the product ("Clients", "Bookings", "Email and sync"), and tables that do similar jobs sit next to each other inside it, so a reader can see at a glance whether a new table has a near-twin. A table is a plain name, or `{name, change}` with `change` set to `new`, `changed` or `dropped`; the page draws new tables in green. Keep area names stable between runs: reuse the areas of the last briefing in the repo when there is one. The `caption` says in one line what to notice, including any existing table that looks like a new one and why it was not reused.
+
 Read the columns from the migration and the schema file on the branch, never from memory, and check them against the real database after the migration has run (`\d <table>` in psql or the same from `information_schema`). A change with no migration has no `schema` key, and `for_developers` says "No schema change".
 
 ## Done
@@ -57,6 +60,7 @@ The briefing is done when:
 - every Acceptance item appears in `verified` or `not_verified`;
 - `diagrams` holds a before-and-after data flow between services for the change's main flow and for each other trigger or boundary the change moves, with every service as a lane and every store's writes shown;
 - `for_developers` says where the data lives and gives a command that shows it, with the result of running it;
+- `schema_map` lists every table in the database, grouped by area, with every table from `schema` highlighted;
 - `schema` has an entry for every table a migration in the diff adds, alters or drops, with every column of a new table and every key, cascade and index, checked against the migrated database;
 - `how_it_works` covers the path from the user's first action to the result they see;
 - `for_developers` names every new reusable piece and every changed contract, or the run changed none and the section says so;

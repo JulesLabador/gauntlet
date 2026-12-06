@@ -13,6 +13,9 @@ the proof. Keys, each optional except "summary":
   "diagrams": [{"title", "caption", "before", "after"}] inline SVG strings drawn side by side under
                                            "Before" and "After" labels, above how_it_works ("svg" alone: one full-width panel),
   "how_it_works": [str]                    the flow end to end, one plain step per entry,
+  "schema_map": {"caption", "areas": [{"name", "tables": [str | {"name", "change"}]}]}
+                                           every table in the database grouped by area, drawn above "schema"; a table
+                                           with "change" new|changed|dropped is highlighted,
   "schema": [{"table", "change", "purpose", "columns": [{"name", "type", "null", "note", "change"}], "rules": [str]}]
                                            every table the change adds, alters or drops; "change" is new|changed|dropped on
                                            the table and new|changed|dropped on a column of a changed table,
@@ -136,6 +139,19 @@ def schema_table(x: dict) -> str:
     )
 
 
+def schema_map(x: dict) -> str:
+    def chip(t) -> str:
+        t = {"name": t} if isinstance(t, str) else t
+        return f'<code class="tbl {esc(t.get("change", ""))}">{esc(t["name"])}</code>'
+
+    areas = "".join(
+        f'<div class="area"><h3>{esc(a["name"])} <span class="n">{len(a["tables"])}</span></h3>{"".join(chip(t) for t in a["tables"])}</div>'
+        for a in x.get("areas") or []
+    )
+    key = '<p class="cap"><code class="tbl new">new</code><code class="tbl changed">changed</code><code class="tbl dropped">dropped</code><code class="tbl">unchanged</code></p>'
+    return f'<div class="diagram"><h3>All tables, by area</h3><div class="areas">{areas}</div>{key}<p class="cap">{esc(x.get("caption", ""))}</p></div>' if areas else ""
+
+
 def followup(x: dict) -> str:
     ticket = x.get("ticket")
     if ticket and x.get("url"):
@@ -169,7 +185,7 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
     pictures = items("diagrams", diagram)
     steps = items("how_it_works", lambda x: f"<li>{esc(x)}</li>")
     out += section("How it works", pictures + (f"<ol class='flow'>{steps}</ol>" if steps else ""))
-    out += section("Database schema", items("schema", schema_table))
+    out += section("Database schema", schema_map(data.get("schema_map") or {}) + items("schema", schema_table))
     out += section("For developers", items("for_developers", lambda x: f'<div class="row"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
     out += section("Risks to watch", items("risks", lambda x: f'<div class="row risk"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
     rows = items("decisions", lambda x: f'<tr><td>{esc(x["decision"])}</td><td>{esc(x.get("why", ""))}</td></tr>')
@@ -243,6 +259,9 @@ article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
 .links{display:flex;flex-wrap:wrap;gap:8px}.link{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none}.link:hover{border-color:var(--fg)}
 .follow .row{border-left:3px solid var(--ok)}.ticket{display:inline-block;margin:0 0 6px;font:700 12px ui-monospace,monospace;padding:2px 8px;border-radius:6px;background:var(--ok);color:#fff;text-decoration:none}.ticket.none{background:var(--mark)}
 .schema table{margin:10px 0 0;font-size:14px}.schema th{text-align:left;font-size:12px;text-transform:uppercase;color:var(--muted);padding:0 12px 6px 0}.schema td,.schema td:first-child{width:auto;font-weight:400;padding:6px 12px 6px 0}.schema td:last-child{width:50%}
+.areas{columns:3 260px;column-gap:14px}.area{break-inside:avoid;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:var(--bg)}.area h3{font-size:13px;margin:0 0 6px}
+.tbl{display:block;font:12px ui-monospace,monospace;padding:2px 6px;margin:2px 0;border-radius:5px;color:var(--muted)}.tbl.new{background:var(--ok);color:#fff;font-weight:700}.tbl.changed{border:2px solid var(--ok);color:var(--fg);font-weight:700}.tbl.dropped{background:var(--mark);color:#fff;text-decoration:line-through}
+.cap .tbl{display:inline-block;margin-right:8px}
 .schema code{font:13px ui-monospace,monospace}.chg{font:700 11px system-ui,sans-serif;text-transform:uppercase;padding:1px 6px;border-radius:6px;margin-left:8px;color:#fff;background:var(--muted)}.chg.new{background:var(--ok)}.chg.dropped{background:var(--mark)}.schema tr.dropped code{text-decoration:line-through}
 .ok{color:var(--ok)}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
 @media (max-width:900px){.layout{display:block}.toc{position:static;max-height:none;margin:16px 0}.pair{grid-template-columns:1fr}.tile{width:100%;margin-right:0}}
