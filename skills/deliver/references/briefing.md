@@ -10,7 +10,7 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 | `status` | `[{label, value}]` | One pill each for the PR, the ticket, live QA, CI and merge readiness. State them as they are: "CI: not run" rather than leaving the pill out. |
 | `actions` | `[{when, title, text}]` | Every step only the user can take, in the order they need doing: fix a blocker, set secrets, apply for access, run a migration, merge. `when` is a short tag such as "Now", "Before release" or "Merge". |
 | `changes` | `[{title, text}]` | What changed for the people using the product, two to six tiles. |
-| `diagrams` | `[{title, caption, before, after}]` | One before-and-after diagram per flow or boundary the change moves, with no cap, shown above `how_it_works`. See **Diagrams** below. |
+| `diagrams` | `[{title, caption, before, after}]` | One before-and-after data-flow diagram per flow or boundary the change moves: services as lanes, numbered arrows for what moves between them, and where data is stored. No cap; shown above `how_it_works`. See **Diagrams** below. |
 | `how_it_works` | `[string]` | The change traced end to end, one step per entry: what the user does, what each part of the system then does, where data is stored, and what the user sees. This is how the reader learns how the change works. Write the real path, including the checks and the failure behaviour. |
 | `for_developers` | `[{title, text}]` | What an engineer touching this code next must know: the new pattern to copy (and the old one it replaces), new routes, helpers or components others will reuse, and every changed contract, URL format, schema or config. Name the file or function here; this section is for the person who writes the next change. |
 | `risks` | `[{title, text}]` | What could bite after merge: overlap with other open branches or PRs touching the same files (name them), browser, OS or platform limits, behaviour that ships knowingly imperfect, and anything that needs watching in production. Say who or what it affects and the mitigation. |
@@ -22,18 +22,30 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 
 ## Diagrams
 
-A diagram carries the flow; `how_it_works` adds the detail a picture can't. Every diagram is a **before and after**: write the two panels as separate SVGs in `before` and `after`, starting from the same point. The page sets them side by side under "Before" and "After" labels, so don't draw those labels or a dividing line yourself. Draw one per thing the reader must understand:
-- **The main flow**: the user's action, each part of the system it passes through, and what the user sees. For something new, "before" is how the user managed without it, or the dead end they hit.
-- **A boundary map** when the change moves work between places, for example what ran on the server before and what runs in the browser now.
+A diagram carries the flow; `how_it_works` adds the detail a picture can't. Every diagram is a **before and after**: write the two panels as separate SVGs in `before` and `after`, starting from the same point. The page sets them side by side under "Before" and "After" labels, so don't draw those labels or a dividing line yourself.
 
-Each panel is an inline `<svg>` string with a `viewBox`, no fixed width or height, and no scripts or external references. The page scales each panel to half the content width, so draw it narrower than wide or keep the labels large, and give both panels the same `viewBox` so their boxes line up. Use the page's colour tokens so it reads in light and dark mode: `var(--card)` for box fills, `var(--line)` for borders and arrows, `currentColor` for text, `var(--ok)` for what improved and `var(--mark)` for what was wrong or removed. Keep labels to a few words per box, and give each diagram a one-line `caption` that says what to notice.
+Draw each flow as a **data flow between services**, not as a list of what the user does. The reader must be able to see which services the change uses, what moves between them, and where each piece of data ends up:
+- **One lane per service** the flow touches, named as the service: the browser, the frontend server, the API, each job or worker, the database, object storage, and every outside service (a model API, a mail provider, a payment provider). Read the code to list them; never guess one.
+- **One numbered arrow per hop**, in order, labelled with what moves: "PUT the file bytes", "row: name, size, storage key", "booking as JSON". Say what the payload is, not the function that sends it.
+- **Show where data is stored.** A write to the database and a write to object storage are separate arrows to separate lanes, each naming what is written. When large or sensitive data goes to one store and only a pointer to the other, both arrows say so.
+- **Colour by change**: `ok` for a hop that is new or improved, `bad` for one that was wrong or is removed, plain for unchanged. A service the "before" flow never used gets a note on its lane ("not used").
+- For something new, "before" is how the data moved without it, or the dead end it hit.
+
+Draw one per flow the change adds or moves: the main flow, and each other trigger (a second entry point such as an inbound email or a scheduled job). Add a **boundary map** when the change moves work between places, for example what ran on the server before and what runs in the browser now.
+
+Build each panel with `python3 ${CLAUDE_PLUGIN_ROOT}/skills/deliver/scripts/sequence_svg.py`: give it `{"lanes": [...], "steps": [{"from", "to", "label", "tone"}], "rows": N}` on stdin and it prints the `<svg>` string. Give both panels the same `rows` (the larger step count) so they line up. Keep to six lanes or fewer and about five words per label; split a flow that needs more.
+
+**Say how to check it.** For every claim a diagram makes about where data lives ("bytes go to object storage, not the database"), put one `for_developers` entry titled "Where the data lives, and how to check it": the services, what each store holds, and a command the reader can run to see it (the column types of the tables involved, and for one real record the size of its database row beside the size of its stored object). Run the command yourself during the final pass and put its result in the entry; if you could not run it for one path, say so there and in `not_verified`.
+
+A panel you draw by hand (a boundary map) is an inline `<svg>` string with a `viewBox`, no fixed width or height, and no scripts or external references. The page scales each panel to half the content width, so draw it narrower than wide or keep the labels large, and give both panels the same `viewBox` so their boxes line up. Use the page's colour tokens so it reads in light and dark mode: `var(--card)` for box fills, `var(--line)` for borders and arrows, `currentColor` for text, `var(--ok)` for what improved and `var(--mark)` for what was wrong or removed. Keep labels to a few words per box, and give each diagram a one-line `caption` that says what to notice.
 
 ## Done
 
 The briefing is done when:
 - every step only the user can take is in `actions`;
 - every Acceptance item appears in `verified` or `not_verified`;
-- `diagrams` holds a before-and-after of the change's main flow, and of each other flow or boundary the change moves;
+- `diagrams` holds a before-and-after data flow between services for the change's main flow and for each other trigger or boundary the change moves, with every service as a lane and every store's writes shown;
+- `for_developers` says where the data lives and gives a command that shows it, with the result of running it;
 - `how_it_works` covers the path from the user's first action to the result they see;
 - `for_developers` names every new reusable piece and every changed contract, or the run changed none and the section says so;
 - `risks` names every open branch or PR found touching the same files, and every platform limit the run met.
