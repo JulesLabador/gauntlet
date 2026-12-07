@@ -17,10 +17,21 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 | `for_developers` | `[{title, text}]` | What an engineer touching this code next must know: the new pattern to copy (and the old one it replaces), new routes, helpers or components others will reuse, and every changed contract, URL format, schema or config. Name the file or function here; this section is for the person who writes the next change. |
 | `risks` | `[{title, text}]` | What could bite after merge: overlap with other open branches or PRs touching the same files (name them), browser, OS or platform limits, behaviour that ships knowingly imperfect, and anything that needs watching in production. Say who or what it affects and the mitigation. |
 | `decisions` | `[{decision, why}]` | Every decision that shapes behaviour, especially the ones the user made. Leave out internal mechanics. |
-| `verified` | `[string]` | What was proven and how: live, by tests, by review. |
-| `not_verified` | `[string]` | Everything not proven. Include any Acceptance item not tested live, anything changed after the final live run, and checks that never ran. |
+| `verified` | `[string]` | What a person can now do or see, proven working. See **Verified, and not** below. |
+| `verified_how` | string | One sentence on how the `verified` lines were proven, such as "Seen working on a running app; every screenshot is under Evidence." |
+| `also_checked` | `[string]` | Checks with no screen, one short line each: tests, error logging, analytics events, the database migration, code review. Shown small under Verified as "Behind the scenes". |
+| `not_verified` | `[string]` | What a person could still run into that nobody saw working. See **Verified, and not** below. |
 | `followups` | `[{title, text, ticket, url}]` | Work left for later, and costs that were accepted. `ticket` is the tracker id the work is filed as (for example "ROM-2172") and `url` links to it; look up or file the ticket before writing the entry. An entry without `ticket` is marked "No ticket" on the page. Shown right under `actions`. |
 | `links` | `[{label, url}]` | The PR, the ticket, and any spec or doc the reader needs. Shown as a row right under the status pills, with the final round's walkthrough videos added automatically. |
+
+## Verified, and not
+
+Write this section for someone deciding whether to trust the change, from the point of view of the people who use the product. The Evidence section below already lists every Acceptance item with its proof, so do not repeat them here.
+
+- **`verified`**: a few lines (about four to eight), each one thing a person can now do or see, in their words, naming who: "An advisor can offer two to four options on a day and mark one as recommended." Group several Acceptance items into one line. No test names, round numbers, file paths, or the Acceptance item's own wording.
+- **`verified_how`**: one plain sentence for all of them, so no line has to say it.
+- **`also_checked`**: everything proven that has no screen, one short line each and no more than a sentence: "Backend and frontend tests pass (3,683 and 3,902).", "Every new action sends an analytics event; failures are logged with ids, no personal text.", "The database migration runs forward and back on a fresh database.", "Four code review rounds; every fix has a test that fails without it." Leave out counts nobody acts on.
+- **`not_verified`**: the same plain voice. Lead with what a person could hit ("Photo upload was not tried; option photos showed as placeholders."). Put each gap with no screen in one short line, the way `also_checked` does. Name anything changed after the final live round, and say how it was checked instead.
 
 ## Diagrams
 
@@ -57,7 +68,7 @@ Read the columns from the migration and the schema file on the branch, never fro
 
 The briefing is done when:
 - every step only the user can take is in `actions`;
-- every Acceptance item appears in `verified` or `not_verified`;
+- every Acceptance item is covered by a line in `verified` or `not_verified` (one line may cover several), and both read as what a person can do or see, with checks that have no screen in `also_checked`;
 - `diagrams` holds a before-and-after data flow between services for the change's main flow and for each other trigger or boundary the change moves, with every service as a lane and every store's writes shown;
 - `for_developers` says where the data lives and gives a command that shows it, with the result of running it;
 - `schema_map` lists every table in the database, grouped by area, with every table from `schema` highlighted;

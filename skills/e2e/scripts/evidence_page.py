@@ -21,7 +21,12 @@ the proof. Keys, each optional except "summary":
                                            the table and new|changed|dropped on a column of a changed table,
   "for_developers": [{"title", "text"}]    patterns to copy, new reusable pieces, changed contracts,
   "risks": [{"title", "text"}]             overlapping branches, platform limits, known rough edges,
-  "decisions": [{"decision", "why"}], "verified": [str], "not_verified": [str],
+  "decisions": [{"decision", "why"}],
+  "verified": [str]                        what a person can now do or see, in their words, a few lines,
+  "verified_how": str                      one sentence under the Verified heading on how those lines were proven,
+  "also_checked": [str]                    checks with no screen (tests, logs, analytics, migrations, review), one
+                                           short line each, shown small under Verified as "Behind the scenes",
+  "not_verified": [str]                    what a person could still run into that nobody saw working,
   "followups": [{"title", "text", "ticket", "url"}]   "ticket" is the tracker id it is filed as; unfiled ones show "No ticket",
   "links": [{"label", "url"}].
 Links (with every video in the last round folder) sit right under the status pills, and follow-ups right under the actions.
@@ -191,8 +196,11 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
     rows = items("decisions", lambda x: f'<tr><td>{esc(x["decision"])}</td><td>{esc(x.get("why", ""))}</td></tr>')
     out += section("Decisions", f"<table>{rows}</table>" if rows else "")
     ok = items("verified", lambda x: f"<li>{esc(x)}</li>")
+    how = f'<p class="how">{esc(data["verified_how"])}</p>' if data.get("verified_how") else ""
+    quiet = items("also_checked", lambda x: f"<li>{esc(x)}</li>")
+    quiet = f'<h4 class="quiet">Behind the scenes</h4><ul class="quiet">{quiet}</ul>' if quiet else ""
     gap = items("not_verified", lambda x: f"<li>{esc(x)}</li>")
-    out += section("Verified, and not", f'<div class="pair"><div class="panel"><h3 class="ok">Verified</h3><ul>{ok}</ul></div><div class="panel"><h3 class="gap">Not verified</h3><ul>{gap}</ul></div></div>' if ok or gap else "")
+    out += section("Verified, and not", f'<div class="pair"><div class="panel"><h3 class="ok">Verified</h3>{how}<ul>{ok}</ul>{quiet}</div><div class="panel"><h3 class="gap">Not verified</h3><ul>{gap}</ul></div></div>' if ok or gap or quiet else "")
     return out + "<h2 class='evidence' id='evidence'>Evidence</h2>", toc
 
 
@@ -263,7 +271,7 @@ article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
 .tbl{display:block;font:12px ui-monospace,monospace;padding:2px 6px;margin:2px 0;border-radius:5px;color:var(--muted)}.tbl.new{background:var(--ok);color:#fff;font-weight:700}.tbl.changed{border:2px solid var(--ok);color:var(--fg);font-weight:700}.tbl.dropped{background:var(--mark);color:#fff;text-decoration:line-through}
 .cap .tbl{display:inline-block;margin-right:8px}
 .schema code{font:13px ui-monospace,monospace}.chg{font:700 11px system-ui,sans-serif;text-transform:uppercase;padding:1px 6px;border-radius:6px;margin-left:8px;color:#fff;background:var(--muted)}.chg.new{background:var(--ok)}.chg.dropped{background:var(--mark)}.schema tr.dropped code{text-decoration:line-through}
-.ok{color:var(--ok)}.gap{color:var(--mark)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
+.ok{color:var(--ok)}.gap{color:var(--mark)}.how{color:var(--muted);margin:0 0 6px}h4.quiet{margin:18px 0 0;font-size:12px;text-transform:uppercase;color:var(--muted)}ul.quiet{font-size:14px;color:var(--muted)}.brief ul{margin:6px 0 12px;padding-left:20px}a{color:inherit}h2.evidence{margin-top:56px}
 @media (max-width:900px){.layout{display:block}.toc{position:static;max-height:none;margin:16px 0}.pair{grid-template-columns:1fr}.tile{width:100%;margin-right:0}}
 </style></head><body><div class="layout">{nav}<main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under Links and sit in the folder.</p>{body}</main></div></body></html>"""
 
