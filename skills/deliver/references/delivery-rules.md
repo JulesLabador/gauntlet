@@ -134,6 +134,13 @@ AskUserQuestion blocks the session, so batch. Append each escalation to `questio
 3. Ask all queued questions in one AskUserQuestion round (up to 4 per call, several calls in a row if needed). Write each in plain, high-level words: what goes wrong for a user, the options, the recommended one first. No file or code detail unless the user asks.
 4. Log each answer in `decisions.md`, apply it, and resume from `state.md`.
 
+## Codex seats
+
+When the `codex` CLI is installed and logged in, Claude Code runs Codex beside Claude as a second model family in these seats: crossexam's adversarial lens, the QA skeptic, the review verifier, an extra `codex review` in the review round, and grill's cold read. Without it, or when a call fails, each seat runs on Claude alone, as before; nothing stops.
+
+- Every round result carries `codex: { available, reason, fell_back }`. Put one line in the report: Codex ran, or why it did not, and which seats fell back.
+- A disagreement between the two is the user's call, never yours. Queue each `disputed_bugs` entry of a QA round and each `escalate` entry of a review round per **Asking the user**, with both verdicts.
+
 ## Running in Codex
 
 These skills are written for Claude Code. Codex has no Workflow, AskUserQuestion, EnterWorktree, Monitor, PushNotification or plugin agents, so in Codex translate as follows:
@@ -147,6 +154,7 @@ These skills are written for Claude Code. Codex has no Workflow, AskUserQuestion
 - **Agent and SendMessage.** Starting a subagent with the Agent tool becomes `spawn_agent` with the same brief, then `wait_agent`; SendMessage to it becomes `send_input`. Close it with `close_agent` once its work is verified.
 - **PushNotification.** Skip it; put the same line in your final message.
 - **Skill tool and `gauntlet:<name>`.** Use the installed Codex skill of that name.
+- **Codex seats.** You are already Codex, so a step that calls the `codex` CLI for a second opinion (grill's cold read) uses a subagent instead.
 - **Repo rules.** Where a step names `CLAUDE.md` or `.claude/rules/`, read `AGENTS.md` too.
 
 ### Codex playbooks
@@ -159,4 +167,5 @@ Each `workflows/codex/<name>.md` gives the steps of one round. Its prompts and s
 - **Open-agent cap.** Keep at most 4 subagents open at once; this machine is short on RAM. Spawn the next one only after you close one. Close each subagent as soon as you have its result.
 - **Plain code.** Filters, dedup, ledger matching and the final return object are code in the script. Do them yourself, exactly as the code does.
 - **Resume.** Save each parsed result to `<state folder>/rounds/<round>/<label>.json` as it arrives (the scratchpad when there is no state folder). If a round is cut off, re-run only the agents with no saved file.
+- **Codex seats.** Skip every `codexCheck` and `codexCall` in a script: its reviewers already are Codex. Return `disputed_bugs: []` and leave `codex` out of the result.
 - **Sandbox.** Subagents inherit this session's sandbox and approvals, so the e2e testers can do what this session can.

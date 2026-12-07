@@ -62,6 +62,58 @@ const REPORT = {
   required: ['items'],
 }
 
+// ---- Codex seats. This block is copied in crossexam.js, ship-qa-round.js and ship-local-review-round.js: change all three. ----
+// Codex sits beside Claude in the review seats as a second model family. A script cannot run a command,
+// so a Haiku agent relays each call. Every failure returns null and the seat keeps Claude's result alone.
+const codex = { available: false, reason: 'no Codex seat in this run', fell_back: [] }
+let codexReady = Promise.resolve()
+const codexQuote = v => `'${String(v).replace(/'/g, "'\\''")}'`
+// Codex rejects a schema that has optional properties or allows extra ones.
+const codexStrict = s =>
+  !s || typeof s !== 'object' ? s
+    : s.type === 'object' && s.properties
+      ? { ...s, additionalProperties: false, required: Object.keys(s.properties), properties: Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, codexStrict(v)])) }
+      : s.items ? { ...s, items: codexStrict(s.items) } : s
+const codexCheck = () =>
+  agent(
+    `Run this one Bash command and report its output; do nothing else:
+\`command -v codex >/dev/null 2>&1 && codex login status 2>&1 | head -1 || echo missing\`
+available = the output starts with "Logged in". Otherwise set reason: "the Codex CLI is not installed" when the output is "missing", else "Codex is not logged in (run codex login)".`,
+    { label: 'codex-check', model: 'haiku', schema: { type: 'object', properties: { available: { type: 'boolean' }, reason: { type: 'string' } }, required: ['available'] } },
+  ).catch(() => null).then(r => {
+    Object.assign(codex, r && r.available ? { available: true, reason: '' } : { available: false, reason: (r && r.reason) || 'the Codex check did not return' })
+    log(codex.available ? 'Codex available: its seats run beside Claude' : `Codex seats skipped, Claude only: ${codex.reason}`)
+  })
+// dir: where Codex runs, read-only. scratch: run in a scratch folder Codex may write to, with network, for a live repro.
+// run: a full command in place of `codex exec`; it writes its answer to "$D/out.json".
+const codexCall = async ({ label, phase: seatPhase, prompt = '', schema, dir, scratch, run }) => {
+  await codexReady
+  if (!codex.available) return null
+  const where = scratch ? '"$D"' : dir ? codexQuote(dir) : '.'
+  const command = run || `codex exec ${scratch ? '-s workspace-write -c sandbox_workspace_write.network_access=true' : '-s read-only'} --skip-git-repo-check --ephemeral --output-schema "$D/schema.json" -o "$D/out.json" - < "$D/prompt.txt" > "$D/log.txt" 2>&1`
+  const r = await agent(
+    `Relay one Codex CLI call. Do not do the task yourself and do not change Codex's answer.
+1. Run \`mktemp -d\` and use the folder it prints wherever $D appears below.${run ? '' : ' With the Write tool, save the text inside <codex_prompt> to $D/prompt.txt and the JSON inside <codex_schema> to $D/schema.json, both verbatim.'}
+2. Run this in one Bash call with a 10-minute timeout: \`cd ${where} && ${command}; echo "exit $?"\`
+3. When it prints "exit 0" and $D/out.json is not empty: ok = true and result = the contents of $D/out.json, unchanged. Anything else, a timeout included: ok = false and error = the last lines of $D/log.txt, or of $D/out.json when there is no log.${run ? '' : `
+
+<codex_prompt>
+${prompt}
+</codex_prompt>
+
+<codex_schema>
+${JSON.stringify(codexStrict(schema))}
+</codex_schema>`}`,
+    { phase: seatPhase, label, model: 'haiku', schema: { type: 'object', properties: { ok: { type: 'boolean' }, error: { type: 'string' }, result: schema || { type: 'string' } }, required: ['ok'] } },
+  ).catch(() => null)
+  if (r && r.ok && r.result) return r.result
+  codex.fell_back.push(label)
+  log(`${label}: the Codex call failed, this seat uses Claude only${r && r.error ? ` (${String(r.error).slice(0, 200)})` : ''}`)
+  return null
+}
+// ---- end of Codex seats ----
+codexReady = codexCheck()
+
 const SKEPTIC = {
   type: 'object',
   properties: {
@@ -72,6 +124,26 @@ const SKEPTIC = {
     notes: { type: 'string' },
   },
   required: ['reproduced', 'notes'],
+}
+
+const CODEX_SKEPTIC = { ...SKEPTIC, properties: { ...SKEPTIC.properties, blocked: { type: 'string' } } }
+// agents/skeptic.md for a reader that is not that agent, plus what its sandbox allows.
+const CODEX_SKEPTIC_RULES = `You are given one bug report. Your job is to disprove it. Assume it is not real until you have made it happen yourself, never trust the report, and cite the evidence for your verdict: a file:line or a log path. Never edit the repo, commit, push or post.
+You run in a sandbox: you can read the repo and reach a running app over the network, and you can write only in your current folder. If the sandbox stops you from re-running the repro (a browser or simulator will not launch, a command is refused), set blocked to what stopped you. Leave blocked empty when you did re-run it.
+
+`
+// Two skeptics judge each bug. A Codex skeptic that could not run the repro has no verdict, so Claude's stands.
+const settle = (f, claude, cdx, label) => {
+  const ran = [...((claude && claude.started) || []), ...((cdx && cdx.started) || [])]
+  const left = [...((claude && claude.left_running) || []), ...((cdx && cdx.left_running) || [])]
+  if (cdx && cdx.blocked) {
+    codex.fell_back.push(label)
+    log(`${label}: Codex could not run the repro (${cdx.blocked}), this seat uses Claude only`)
+    cdx = null
+  }
+  const base = { ...f, ...(claude || cdx || { reproduced: false, notes: 'skeptic did not return' }), started: ran, left_running: left }
+  if (!claude || !cdx || claude.reproduced === cdx.reproduced) return base
+  return { ...base, disputed: true, claude_verdict: { reproduced: claude.reproduced, notes: claude.notes }, codex_verdict: { reproduced: cdx.reproduced, notes: cdx.notes } }
 }
 
 // The user's machine is short on RAM and disk; every agent shuts down what it launched before returning.
@@ -112,18 +184,21 @@ If a precondition needs a human (for example a sign-in only a person can do), st
     report = { ...report, items: enforceVisual(s.surface, report.items) }
     const fails = report.items.filter(i => i.result === 'fail')
     return parallel(
-      fails.map((f, n) => () =>
-        agent(
+      fails.map((f, n) => () => {
+        const skepticPrompt = (who, scratch) =>
           `A tester reported this bug on the ${s.surface} surface of the branch in ${repo}. Try to disprove it: re-run the repro from a clean state and read the code. Default to reproduced=false if you cannot make it happen.
 
 Item: ${f.item}
 Repro: ${f.repro || '(none given)'}
 Evidence: ${f.evidence}
-${split ? `\n${SHARED_STACK}\nWhere it runs: ${s.reason}\n${lane(`QA-skeptic-${testerLabel(s).replace(' ', '-')}-${n + 1}`, `/tmp/qa-${testerLabel(s).replace(' ', '-')}-skeptic-${n + 1}`)}\n` : ''}
-${CLEANUP}`,
-          { phase: 'Skeptic', label: `skeptic ${testerLabel(s)}`, schema: SKEPTIC, agentType: 'gauntlet:skeptic' },
-        ).then(v => ({ ...f, ...(v || { reproduced: false, notes: 'skeptic did not return' }) })),
-      ),
+${split ? `\n${SHARED_STACK}\nWhere it runs: ${s.reason}\n${lane(`QA-skeptic-${testerLabel(s).replace(' ', '-')}-${n + 1}${who}`, scratch || `/tmp/qa-${testerLabel(s).replace(' ', '-')}-skeptic-${n + 1}`)}\n` : ''}
+${CLEANUP}`
+        const codexLabel = `skeptic-codex ${testerLabel(s)} ${n + 1}`
+        return parallel([
+          () => agent(skepticPrompt(''), { phase: 'Skeptic', label: `skeptic ${testerLabel(s)}`, schema: SKEPTIC, agentType: 'gauntlet:skeptic' }),
+          () => codexCall({ phase: 'Skeptic', label: codexLabel, prompt: CODEX_SKEPTIC_RULES + skepticPrompt('-codex', 'your current folder'), schema: CODEX_SKEPTIC, scratch: true }),
+        ]).then(([claude, cdx]) => settle(f, claude, cdx, codexLabel))
+      }),
     ).then(checked => ({ surface: s.surface, tester: testerLabel(s), report, bugs: checked.filter(Boolean) }))
   },
 )
@@ -136,8 +211,10 @@ return {
   started: done.flatMap(r => [...((r.report && r.report.started) || []), ...r.bugs.flatMap(b => b.started || [])].map(x => `${r.surface} | ${x}`)),
   left_running: done.flatMap(r => [...((r.report && r.report.left_running) || []), ...r.bugs.flatMap(b => b.left_running || [])].map(x => `${r.surface} | ${x}`)),
   untested: testers.filter(t => !done.find(r => r.tester === testerLabel(t) && r.report)).map(testerLabel),
-  confirmed_bugs: done.flatMap(r => r.bugs.filter(b => b.reproduced).map(b => ({ surface: r.surface, ...b }))),
-  rejected_bugs: done.flatMap(r => r.bugs.filter(b => !b.reproduced).map(b => ({ surface: r.surface, ...b }))),
+  confirmed_bugs: done.flatMap(r => r.bugs.filter(b => b.reproduced && !b.disputed).map(b => ({ surface: r.surface, ...b }))),
+  rejected_bugs: done.flatMap(r => r.bugs.filter(b => !b.reproduced && !b.disputed).map(b => ({ surface: r.surface, ...b }))),
+  disputed_bugs: done.flatMap(r => r.bugs.filter(b => b.disputed).map(b => ({ surface: r.surface, ...b }))),
+  codex,
   items: done.flatMap(r => (r.report ? r.report.items.map(i => ({ surface: r.surface, ...i })) : [])),
   videos: done.filter(r => r.report && r.report.video).map(r => ({ surface: r.surface, path: r.report.video })),
   missing_videos: final ? done.filter(r => r.report && UI_SURFACES.includes(r.surface) && !r.report.video).map(r => r.surface) : [],

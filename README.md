@@ -10,6 +10,7 @@ Works in **Claude Code** and **Codex**.
 
 - `git`, `jq`, and the GitHub CLI `gh`, signed in (`gh auth login`).
 - A GitHub repo with an `origin` remote and a `main` branch.
+- Optional: the [Codex CLI](https://developers.openai.com/codex), signed in (`codex login`). Claude Code then runs Codex beside Claude as a second reviewer; see **Codex as a second reviewer**.
 - Companion plugins that the review steps use: `ponytail` and `mattpocock-skills`, plus `pstack` in Claude Code.
 
 ### Claude Code
@@ -205,7 +206,7 @@ flowchart LR
   N -- "yes" --> DN["qa.md + evidence page"]
   N -- "5 rounds" --> ES["Escalate: not converging"]
 ```
-*One tester per surface (two with `--testers 2`); a skeptic tries to disprove each reported bug before anyone fixes it.*
+*One tester per surface (two with `--testers 2`); a skeptic tries to disprove each reported bug before anyone fixes it. With Codex installed, a Codex skeptic checks each bug too, and a bug the two disagree on goes to you instead of being fixed or dropped.*
 
 ### Step 3: one review round
 
@@ -215,6 +216,7 @@ flowchart LR
     CX["crossexam<br/>deep on round 1, shallow after"] --> TR["Triage: merge + dedup"]
     PT["ponytail-review"] --> TR
     AB["audit-branch<br/>(if the repo has one)"] --> TR
+    CR["codex review<br/>(if Codex is installed)"] --> TR
     TR --> LG{"In ledger.md?"}
     LG -- "dismissed before" --> DR["Dropped"]
     LG -- "fixed before" --> NC["Not converging"]
@@ -224,7 +226,7 @@ flowchart LR
   VF -- "dismiss" --> DI["Ledger line with reason"]
   VF -- "escalate" --> QU["questions.md"]
 ```
-*Every finding is checked against the code by a verifier before anyone acts on it; the ledger stops the same finding coming back round after round.*
+*Every finding is checked against the code by a verifier (and by a Codex verifier when Codex is installed; a finding they sort differently is escalated) before anyone acts on it; the ledger stops the same finding coming back round after round.*
 
 ### Inside crossexam (deep tier)
 
@@ -236,7 +238,8 @@ flowchart LR
   DS --> L4["rules"]
   DS --> L5["compat"]
   DS --> L6["mattpocock<br/>spec + standards"]
-  L1 & L2 & L3 & L4 & L5 & L6 --> MD["Merge + dedup"]
+  DS --> L7["adversarial on Codex<br/>(if installed)"]
+  L1 & L2 & L3 & L4 & L5 & L6 & L7 --> MD["Merge + dedup"]
   MD --> VA{"Found by 2+ lenses?"}
   VA -- "yes" --> OK["Confirmed"]
   VA -- "no, P0/P1" --> VL["Validator<br/>must score ≥ 0.6"]
@@ -282,6 +285,22 @@ Crossexam's own agents, all in `workflows/crossexam.js`, by tier:
 Ship uses `deep` for the first review round and the final pass, and `shallow` for later review rounds.
 
 In Codex these pins do not apply: its subagents follow your Codex model settings, and **Running in Codex** in `skills/deliver/references/delivery-rules.md` tells it to ignore prompt lines that name Claude models.
+
+## Codex as a second reviewer
+
+Every reviewer above is a Claude model, so they share blind spots with the Claude that wrote the code. When the Codex CLI is installed and signed in, Claude Code also runs Codex in these seats, beside the Claude agent, never in place of it:
+
+| Seat | What Codex does | When the two disagree |
+|---|---|---|
+| crossexam adversarial lens (`deep`, `max`) | attacks the diff with the same prompt as the Opus adversary | findings merge; one both models raise counts as two lenses and is confirmed |
+| QA skeptic | tries to disprove each reported bug, from a scratch folder with network access and a read-only repo | the bug is returned in `disputed_bugs` and you are asked |
+| review verifier | sorts each finding into fix, dismiss or escalate | the finding is escalated with both verdicts |
+| review round | adds its own `codex review` report to triage | findings merge |
+| grill cold read | reads the finished spec for gaps, contradictions and untestable Acceptance items | each gap that is yours to settle is asked in the cold read's one round |
+
+Codex missing, signed out, timing out after 10 minutes or returning a bad answer never stops a run: that seat uses Claude alone, as it did before. A Codex skeptic whose sandbox cannot run the repro (a browser or simulator) says so and Claude's verdict stands. Each round result has a `codex` field saying whether Codex ran and which seats fell back, and the final report repeats it. Codex uses the model set in your own Codex config, and each call sends the code it reads to OpenAI. Run the tests for these seats with `node --test tests/codex-seats.test.mjs`.
+
+When gauntlet itself runs inside Codex, none of this applies: every reviewer there is already a Codex subagent.
 
 ## How it runs in each tool
 
