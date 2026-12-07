@@ -164,6 +164,10 @@ flowchart TD
   C -- "all hold" --> Q["Step 2: QA loop (gauntlet:e2e)<br/>up to 5 rounds"]
   Q --> R["Step 3: Review loop (gauntlet:review)<br/>up to 5 rounds → push → PR → CI green"]
   R --> F["Step 4: Final pass<br/>e2e --final (walkthrough videos) + deep review of the whole branch"]
+  CQ["Codex skeptic"]:::codex -.-> Q
+  CQ -.-> F
+  CV["Codex adversary, verifier<br/>and codex review"]:::codex -.-> R
+  CV -.-> F
   F -- "finds something" --> FX["Fix, push, one more CI round<br/>(a second find escalates)"]
   F -- "clean" --> D{"Step 5: ready gate"}
   FX --> D
@@ -171,8 +175,9 @@ flowchart TD
   D -- "something missing" --> E["Escalate"]
   M --> BR["Briefing + evidence page opens"]
   E --> BR
+  classDef codex fill:#d1fae5,stroke:#059669,color:#064e3b
 ```
-*Ship walks one spec through five steps; the loops inside steps 1–4 are capped, so a stuck run escalates instead of spinning.*
+*Ship walks one spec through five steps; the loops inside steps 1–4 are capped, so a stuck run escalates instead of spinning. Green boxes run on Codex, and only when it is installed and signed in.*
 
 Questions the spec does not settle do not stop the run. They go to `questions.md`, the run keeps going on everything they do not block, and you get them all in one batch.
 
@@ -195,18 +200,23 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph WF["workflows/ship-qa-round.js"]
-    T1["Tester: web"] -- "each fail" --> K1["Skeptic"]
-    T2["Tester: api"] -- "each fail" --> K2["Skeptic"]
+    T1["Tester: web"] -- "each fail" --> K1["Skeptic<br/>(Claude)"]
+    T1 -- "each fail" --> C1["Skeptic<br/>(Codex)"]:::codex
+    T2["Tester: api"] -- "each fail" --> K2["Skeptic<br/>(Claude)"]
+    T2 -- "each fail" --> C2["Skeptic<br/>(Codex)"]:::codex
+    K1 & C1 & K2 & C2 --> AG{"Both skeptics<br/>agree?"}
   end
-  WF --> PF["Checker: test -s on every proof file"]
+  AG -- "no" --> DQ["Disputed bug:<br/>questions.md, you decide"]
+  AG -- "yes" --> PF["Checker: test -s on every proof file"]
   PF --> FX["Each confirmed bug: failing test → fix → mutation check → commit"]
   FX --> CL["Stop every app, server, simulator the round started"]
   CL --> N{"Every item passed<br/>with proof?"}
   N -- "no, under 5 rounds" --> WF
   N -- "yes" --> DN["qa.md + evidence page"]
   N -- "5 rounds" --> ES["Escalate: not converging"]
+  classDef codex fill:#d1fae5,stroke:#059669,color:#064e3b
 ```
-*One tester per surface (two with `--testers 2`); a skeptic tries to disprove each reported bug before anyone fixes it. With Codex installed, a Codex skeptic checks each bug too, and a bug the two disagree on goes to you instead of being fixed or dropped.*
+*One tester per surface (two with `--testers 2`); a skeptic tries to disprove each reported bug before anyone fixes it. A Codex skeptic checks each bug too, and a bug the two disagree on goes to you instead of being fixed or dropped. Green boxes run on Codex, and only when it is installed and signed in.*
 
 ### Step 3: one review round
 
@@ -216,17 +226,20 @@ flowchart LR
     CX["crossexam<br/>deep on round 1, shallow after"] --> TR["Triage: merge + dedup"]
     PT["ponytail-review"] --> TR
     AB["audit-branch<br/>(if the repo has one)"] --> TR
-    CR["codex review<br/>(if Codex is installed)"] --> TR
+    CR["codex review"]:::codex --> TR
     TR --> LG{"In ledger.md?"}
     LG -- "dismissed before" --> DR["Dropped"]
     LG -- "fixed before" --> NC["Not converging"]
-    LG -- "new" --> VF["Verifier per finding"]
+    LG -- "new" --> VF["Verifier<br/>(Claude)"]
+    LG -- "new" --> VC["Verifier<br/>(Codex)"]:::codex
+    VF & VC --> SM{"Verdict"}
   end
-  VF -- "fix" --> FI["Checker or implementer fixes,<br/>test + ledger line"]
-  VF -- "dismiss" --> DI["Ledger line with reason"]
-  VF -- "escalate" --> QU["questions.md"]
+  SM -- "both: fix" --> FI["Checker or implementer fixes,<br/>test + ledger line"]
+  SM -- "both: dismiss" --> DI["Ledger line with reason"]
+  SM -- "escalate, or they differ" --> QU["questions.md"]
+  classDef codex fill:#d1fae5,stroke:#059669,color:#064e3b
 ```
-*Every finding is checked against the code by a verifier (and by a Codex verifier when Codex is installed; a finding they sort differently is escalated) before anyone acts on it; the ledger stops the same finding coming back round after round.*
+*Every finding is checked against the code by two verifiers, one on Claude and one on Codex, before anyone acts on it; a finding they sort differently is escalated. The ledger stops the same finding coming back round after round. Green boxes run on Codex, and only when it is installed and signed in.*
 
 ### Inside crossexam (deep tier)
 
@@ -238,7 +251,7 @@ flowchart LR
   DS --> L4["rules"]
   DS --> L5["compat"]
   DS --> L6["mattpocock<br/>spec + standards"]
-  DS --> L7["adversarial on Codex<br/>(if installed)"]
+  DS --> L7["adversarial<br/>(Codex)"]:::codex
   L1 & L2 & L3 & L4 & L5 & L6 & L7 --> MD["Merge + dedup"]
   MD --> VA{"Found by 2+ lenses?"}
   VA -- "yes" --> OK["Confirmed"]
@@ -246,8 +259,9 @@ flowchart LR
   VA -- "no, P2/P3" --> NT["Kept as noted"]
   VL --> OK
   OK --> JD["Lead judgment<br/>act on / consider / noted / dismissed"]
+  classDef codex fill:#d1fae5,stroke:#059669,color:#064e3b
 ```
-*All lenses run at once and merge waits for every one. `shallow` runs only robustness, rules and mattpocock; `max` adds security, reuse and a blast-radius proof.*
+*All lenses run at once and merge waits for every one. The Codex adversary gets the same prompt as the Claude one. Green boxes run on Codex, and only when it is installed and signed in. `shallow` runs only robustness, rules and mattpocock; `max` adds security, reuse and a blast-radius proof.*
 
 ## Subagent models and effort
 
@@ -297,6 +311,19 @@ Every reviewer above is a Claude model, so they share blind spots with the Claud
 | review verifier | sorts each finding into fix, dismiss or escalate | the finding is escalated with both verdicts |
 | review round | adds its own `codex review` report to triage | findings merge |
 | grill cold read | reads the finished spec for gaps, contradictions and untestable Acceptance items | each gap that is yours to settle is asked in the cold read's one round |
+
+```mermaid
+flowchart LR
+  S["A round starts"] --> A{"codex installed<br/>and signed in?"}
+  A -- "no" --> CL["Every seat runs<br/>on Claude alone"]
+  A -- "yes" --> B["Each seat runs Claude<br/>and Codex side by side"]:::codex
+  B --> C{"Codex answered within<br/>10 minutes, in the right shape?"}
+  C -- "no" --> FB["That seat keeps<br/>Claude's result alone"]
+  C -- "yes" --> M["Results combined"]
+  M -- "they disagree on a verdict" --> U["You decide"]
+  classDef codex fill:#d1fae5,stroke:#059669,color:#064e3b
+```
+*Codex is checked once per round; a missing or failing Codex never stops a run.*
 
 Codex missing, signed out, timing out after 10 minutes or returning a bad answer never stops a run: that seat uses Claude alone, as it did before. A Codex skeptic whose sandbox cannot run the repro (a browser or simulator) says so and Claude's verdict stands. Each round result has a `codex` field saying whether Codex ran and which seats fell back, and the final report repeats it. Codex uses the model set in your own Codex config, and each call sends the code it reads to OpenAI. Run the tests for these seats with `node --test tests/codex-seats.test.mjs`.
 
