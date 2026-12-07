@@ -156,6 +156,57 @@ const FINDINGS_SCHEMA = {
   },
 }
 
+// ---- Codex seats. This block is copied in crossexam.js, ship-qa-round.js and ship-local-review-round.js: change all three. ----
+// Codex sits beside Claude in the review seats as a second model family. A script cannot run a command,
+// so a Haiku agent relays each call. Every failure returns null and the seat keeps Claude's result alone.
+const codex = { available: false, reason: 'no Codex seat in this run', fell_back: [] }
+let codexReady = Promise.resolve()
+const codexQuote = v => `'${String(v).replace(/'/g, "'\\''")}'`
+// Codex rejects a schema that has optional properties or allows extra ones.
+const codexStrict = s =>
+  !s || typeof s !== 'object' ? s
+    : s.type === 'object' && s.properties
+      ? { ...s, additionalProperties: false, required: Object.keys(s.properties), properties: Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, codexStrict(v)])) }
+      : s.items ? { ...s, items: codexStrict(s.items) } : s
+const codexCheck = () =>
+  agent(
+    `Run this one Bash command and report its output; do nothing else:
+\`command -v codex >/dev/null 2>&1 && codex login status 2>&1 | head -1 || echo missing\`
+available = the output starts with "Logged in". Otherwise set reason: "the Codex CLI is not installed" when the output is "missing", else "Codex is not logged in (run codex login)".`,
+    { label: 'codex-check', model: 'haiku', schema: { type: 'object', properties: { available: { type: 'boolean' }, reason: { type: 'string' } }, required: ['available'] } },
+  ).catch(() => null).then(r => {
+    Object.assign(codex, r && r.available ? { available: true, reason: '' } : { available: false, reason: (r && r.reason) || 'the Codex check did not return' })
+    log(codex.available ? 'Codex available: its seats run beside Claude' : `Codex seats skipped, Claude only: ${codex.reason}`)
+  })
+// dir: where Codex runs, read-only. scratch: run in a scratch folder Codex may write to, with network, for a live repro.
+// run: a full command in place of `codex exec`; it writes its answer to "$D/out.json".
+const codexCall = async ({ label, phase: seatPhase, prompt = '', schema, dir, scratch, run }) => {
+  await codexReady
+  if (!codex.available) return null
+  const where = scratch ? '"$D"' : dir ? codexQuote(dir) : '.'
+  const command = run || `codex exec ${scratch ? '-s workspace-write -c sandbox_workspace_write.network_access=true' : '-s read-only'} --skip-git-repo-check --ephemeral --output-schema "$D/schema.json" -o "$D/out.json" - < "$D/prompt.txt" > "$D/log.txt" 2>&1`
+  const r = await agent(
+    `Relay one Codex CLI call. Do not do the task yourself and do not change Codex's answer.
+1. Run \`mktemp -d\` and use the folder it prints wherever $D appears below.${run ? '' : ' With the Write tool, save the text inside <codex_prompt> to $D/prompt.txt and the JSON inside <codex_schema> to $D/schema.json, both verbatim.'}
+2. Run this in one Bash call with a 10-minute timeout: \`cd ${where} && ${command}; echo "exit $?"\`
+3. When it prints "exit 0" and $D/out.json is not empty: ok = true and result = the contents of $D/out.json, unchanged. Anything else, a timeout included: ok = false and error = the last lines of $D/log.txt, or of $D/out.json when there is no log.${run ? '' : `
+
+<codex_prompt>
+${prompt}
+</codex_prompt>
+
+<codex_schema>
+${JSON.stringify(codexStrict(schema))}
+</codex_schema>`}`,
+    { phase: seatPhase, label, model: 'haiku', schema: { type: 'object', properties: { ok: { type: 'boolean' }, error: { type: 'string' }, result: schema || { type: 'string' } }, required: ['ok'] } },
+  ).catch(() => null)
+  if (r && r.ok && r.result) return r.result
+  codex.fell_back.push(label)
+  log(`${label}: the Codex call failed, this seat uses Claude only${r && r.error ? ` (${String(r.error).slice(0, 200)})` : ''}`)
+  return null
+}
+// ---- end of Codex seats ----
+
 // ---------------------------------------------------------------------------
 // Phase 1: Discover the target.
 // ---------------------------------------------------------------------------
@@ -183,6 +234,9 @@ if (!targetIsRefLike(TARGET)) {
   // No `findings` key: a refused target must not read as a review that found nothing.
   return { mode: MODE, verdict: 'Invalid target', error: 'invalid_target', target: TARGET, markdown: `### crossexam\n\nRefusing the target \`${TARGET}\` — a target may hold only ref characters (letters, digits, \`. / _ - ~ ^ @ + = , %\`), an optional \`..\`/\`...\` range, or "last N commits".` }
 }
+
+// The adversarial lens is the only Codex seat here, and only deep and max run it.
+if (MODE === 'deep' || MODE === 'max') codexReady = codexCheck()
 
 const disc = await agent(
   `Resolve a code-review target in the git repo. The target argument is: ${JSON.stringify(TARGET)}.${REPO_NOTE}
@@ -528,8 +582,7 @@ async function runSonnetLenses() {
 }
 
 // Adversarial lens: assumes the diff is wrong and hunts the concrete trigger that breaks it.
-function adversarialThunk() {
-  return () => agent(
+const adversarialPrompt = () =>
     `You are the ADVERSARIAL reviewer: assume this diff is wrong and prove it. Be relentless.${REPO_NOTE}
 Get the full diff with: \`${gitCmd}\`
 Changed files (review EVERY one; paths are relative to the repo root${REPO ? ` ${REPO}` : ''}):
@@ -550,9 +603,15 @@ ${CRITICAL}
 
 Follow <finding_format> for every finding:${FINDING_FORMAT}
 
-Return your findings via the structured output.`,
-    { phase: 'Review', label: 'review:adversarial', model: 'opus', schema: FINDINGS_SCHEMA }
-  ).then(r => ((r && r.findings) || []).map(f => ({ ...f, source: 'adversarial' })))
+Return your findings via the structured output.`
+function adversarialThunk() {
+  return () => agent(adversarialPrompt(), { phase: 'Review', label: 'review:adversarial', model: 'opus', schema: FINDINGS_SCHEMA })
+    .then(r => ((r && r.findings) || []).map(f => ({ ...f, source: 'adversarial' })))
+}
+// The same attack from a second model family. A finding both models raise counts as two lenses and auto-confirms.
+function adversarialCodexThunk() {
+  return () => codexCall({ phase: 'Review', label: 'review:adversarial-codex', prompt: adversarialPrompt(), schema: FINDINGS_SCHEMA, dir: REPO })
+    .then(r => r && (r.findings || []).map(f => ({ ...f, source: 'adversarial-codex' })))
 }
 
 const MERGE_SCHEMA = {
@@ -758,7 +817,7 @@ function buildOutput({ confirmed, convergentCount, lensNotes, judgementCalls = [
         : `No issues survived validation (>= ${THRESHOLD}).`) +
       smells + proofMd +
       (agreementMap ? `\n\n#### Agreement map\n\n${agreementMap}` : '')
-    return { mode: MODE, verdict, target: disc.target_label, threshold: THRESHOLD, lenses: lensNotes, convergent: convergentCount, findings: kept, dismissed, judgement_calls: judgementCalls, safety_proof: proof, markdown }
+    return { mode: MODE, verdict, target: disc.target_label, threshold: THRESHOLD, lenses: lensNotes, convergent: convergentCount, findings: kept, dismissed, judgement_calls: judgementCalls, safety_proof: proof, codex, markdown }
   })
 }
 
@@ -798,6 +857,7 @@ const otherLenses = () => [
   mattLensThunk(),
   IS_MAX ? reuseLensThunk() : () => Promise.resolve([]),
   IS_MAX ? blastLensThunk() : () => Promise.resolve(null),
+  adversarialCodexThunk(),
 ]
 // A lens that errored comes back null from parallel(); name it so a failure never reads as a clean pass.
 const noteFor = (key, result) => result ? key : `${key} UNAVAILABLE — lens errored`
@@ -806,10 +866,11 @@ const lensNotesFrom = (lenses, matt, blast) => [
   ...Object.entries(lenses).map(([k, r]) => noteFor(k, r)),
   matt.note,
   ...(IS_MAX ? [blast.note] : []),
+  codex.available ? noteFor('adversarial-codex', codexAdversarial) : `adversarial-codex skipped (${codex.reason}), Claude only`,
 ]
 
 // Every lens runs in parallel and merge waits for all of them, so the Opus correctness angle can converge with the others.
-const [sonnetFindings, adversarialFindings, rulesFindings, compatFindings, mattRaw, reuseFindings, blastRaw] = await parallel([
+const [sonnetFindings, adversarialFindings, rulesFindings, compatFindings, mattRaw, reuseFindings, blastRaw, codexAdversarial] = await parallel([
   () => runSonnetLenses(),
   ...otherLenses(),
 ])
@@ -817,7 +878,7 @@ const matt = orMatt(mattRaw), blast = orBlast(blastRaw)
 lensNotes = lensNotesFrom({ adversarial: adversarialFindings, rules: rulesFindings, compat: compatFindings, ...(IS_MAX ? { reuse: reuseFindings } : {}) }, matt, blast)
 lensNotes.forEach(n => log(n))
 judgementCalls = matt.judgementCalls; proof = blast.proof
-const allFindings = [...(sonnetFindings || []), ...(adversarialFindings || []), ...(rulesFindings || []), ...(reuseFindings || []), ...(compatFindings || []), ...matt.findings, ...blast.findings]
+const allFindings = [...(sonnetFindings || []), ...(adversarialFindings || []), ...(codexAdversarial || []), ...(rulesFindings || []), ...(reuseFindings || []), ...(compatFindings || []), ...matt.findings, ...blast.findings]
 if (allFindings.length === 0) {
   confirmed = []; convergentCount = 0
 } else {
