@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <title>TICKET: feature, explained</title>
 <style>
-  :root { --ink:#292524; --muted:#78716c; --line:#e7e1d6; --soft:#f4f1ea; --bg:#fdfcfa; --good:#15803d; --bad:#b91c1c; }
+  :root { color-scheme: dark; --ink:#e7e5e4; --muted:#a8a29e; --line:#3a3633; --soft:#262321; --card:#1c1a18; --bg:#121110; --code:#0c0a09; --good:#4ade80; --bad:#f87171; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, "Inter", sans-serif; }
   .wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
@@ -16,8 +17,8 @@
   h3 { font-size: 13px; margin: 18px 0 8px; }
   .sub { color: var(--muted); margin: 0 0 16px; max-width: 860px; }
   .tag { display: inline-block; font-size: 11px; border-radius: 99px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; background: var(--soft); color: var(--muted); font-weight: 500; }
-  .tag.d { background: var(--ink); color: #faf8f4; }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .tag.d { background: var(--ink); color: var(--bg); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
   .why { background: var(--soft); border-radius: 8px; padding: 10px 14px; margin-top: 12px; max-width: 860px; }
@@ -25,23 +26,36 @@
   .before-h { color: var(--bad); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
   .after-h { color: var(--good); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
   code { font: 12px/1.5 ui-monospace, Menlo, monospace; }
-  pre { background: #1c1917; color: #e7e5e4; border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; font: 12px/1.55 ui-monospace, Menlo, monospace; }
-  pre .k { color: #93c5fd; } pre .s { color: #86efac; } pre .c { color: #a8a29e; } pre .w { color: #fca5a5; }
+  pre { background: var(--code); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; font: 12px/1.55 ui-monospace, Menlo, monospace; }
+  pre .k { color: #93c5fd; } pre .s { color: #86efac; } pre .c { color: #78716c; } pre .w { color: #fca5a5; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th, td { text-align: left; padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 500; border-top: 0; }
-  svg text { font-family: -apple-system, "Inter", sans-serif; }
-  /* product mockup pieces: restyle these to match the product */
+  a { color: #93c5fd; }
+  /* svg: color only through these classes, never a hex fill or stroke */
+  svg text { font-family: -apple-system, "Inter", sans-serif; fill: var(--ink); }
+  svg .dim { fill: var(--muted); }
+  svg .good { fill: var(--good); }
+  svg .bad { fill: var(--bad); }
+  svg .box { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+  svg .soft { fill: var(--soft); stroke: var(--line); }
+  svg .new { fill: var(--card); stroke: var(--good); stroke-width: 1.5; }
+  svg .gone { fill: var(--card); stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  svg .wire { stroke: var(--muted); fill: none; }
+  svg .wire.good { stroke: var(--good); }
+  svg .wire.bad { stroke: var(--bad); }
+  svg marker path { fill: var(--muted); }
+  /* product mockup pieces: restyle these to match the product's dark theme */
   .frame { border: 1px dashed var(--line); border-radius: 8px; padding: 14px; background: var(--bg); }
   .addr { font: 11px ui-monospace, monospace; color: var(--muted); background: var(--soft); border-radius: 6px; padding: 4px 8px; margin-bottom: 10px; word-break: break-all; }
   .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 12px; }
-  .list { background: #fff; border: 1px solid var(--line); border-radius: 7px; }
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: 7px; }
   .row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-top: 1px solid var(--line); font-size: 13px; gap: 8px; }
   .row:first-child { border-top: 0; }
   .row .m { color: var(--muted); font-size: 12px; }
   .gap { text-align: center; color: var(--muted); padding: 6px; border-top: 1px solid var(--line); font-size: 12px; }
   .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; min-height: 28px; }
-  .link { border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; background: #fff; font-size: 12px; }
+  .link { border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; background: var(--card); font-size: 12px; }
   .link.new { outline: 2px solid var(--good); outline-offset: 1px; }
   @media (max-width: 900px) { .wrap { display: block; } nav { position: static; margin-bottom: 16px; } .grid2, .grid3 { grid-template-columns: 1fr; } }
 </style>
@@ -65,12 +79,12 @@
 <h2 id="glance">At a glance</h2>
 <div class="card">
 <svg viewBox="0 0 1000 200" width="100%">
-  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#78716c"/></marker></defs>
-  <rect x="20" y="70" width="200" height="60" rx="8" fill="#f4f1ea" stroke="#e7e1d6"/><text x="120" y="105" text-anchor="middle" font-size="13">Input</text>
-  <line x1="220" y1="100" x2="398" y2="100" stroke="#78716c" marker-end="url(#ar)"/>
-  <rect x="400" y="50" width="200" height="100" rx="10" fill="#fff" stroke="#292524" stroke-width="1.5"/><text x="500" y="105" text-anchor="middle" font-size="13" font-weight="600">New part</text>
-  <line x1="600" y1="100" x2="778" y2="100" stroke="#78716c" marker-end="url(#ar)"/>
-  <rect x="780" y="70" width="200" height="60" rx="8" fill="#f4f1ea" stroke="#e7e1d6"/><text x="880" y="105" text-anchor="middle" font-size="13">Output</text>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <rect class="soft" x="20" y="70" width="200" height="60" rx="8"/><text x="120" y="105" text-anchor="middle" font-size="13">Input</text>
+  <line class="wire" x1="220" y1="100" x2="398" y2="100" marker-end="url(#ar)"/>
+  <rect class="box" x="400" y="50" width="200" height="100" rx="10"/><text x="500" y="105" text-anchor="middle" font-size="13" font-weight="600">New part</text>
+  <line class="wire" x1="600" y1="100" x2="778" y2="100" marker-end="url(#ar)"/>
+  <rect class="soft" x="780" y="70" width="200" height="60" rx="8"/><text x="880" y="105" text-anchor="middle" font-size="13">Output</text>
 </svg>
 <div class="caption">One line: what to notice.</div>
 </div>
@@ -79,20 +93,20 @@
 <p class="sub">The system after this spec, read from the real code.</p>
 <div class="card">
 <svg viewBox="0 0 1000 220" width="100%">
-  <rect x="20" y="20" width="280" height="180" rx="8" fill="#fff" stroke="#292524"/><text x="35" y="45" font-size="13" font-weight="600">table_name</text><text x="35" y="70" font-size="12">id · PK</text><text x="35" y="92" font-size="12" fill="#2f7a52">new_column · FK → other (set null)</text><text x="35" y="114" font-size="12" fill="#b4232a" text-decoration="line-through">removed_column</text><text x="35" y="185" font-size="11" fill="#78716c">what this table means</text>
-  <line x1="300" y1="92" x2="458" y2="92" stroke="#78716c" marker-end="url(#ar)"/>
-  <rect x="460" y="20" width="280" height="180" rx="8" fill="#fff" stroke="#292524"/><text x="475" y="45" font-size="13" font-weight="600">other</text><text x="475" y="70" font-size="12">id · PK</text>
+  <rect class="box" x="20" y="20" width="280" height="180" rx="8"/><text x="35" y="45" font-size="13" font-weight="600">table_name</text><text x="35" y="70" font-size="12">id · PK</text><text class="good" x="35" y="92" font-size="12">new_column · FK → other (set null)</text><text class="bad" x="35" y="114" font-size="12" text-decoration="line-through">removed_column</text><text class="dim" x="35" y="185" font-size="11">what this table means</text>
+  <line class="wire" x1="300" y1="92" x2="458" y2="92" marker-end="url(#ar)"/>
+  <rect class="box" x="460" y="20" width="280" height="180" rx="8"/><text x="475" y="45" font-size="13" font-weight="600">other</text><text x="475" y="70" font-size="12">id · PK</text>
 </svg>
 <div class="caption">Schema: every table the flow touches; new green, removed red, each FK with its ON DELETE rule.</div>
 </div>
 <div class="card">
 <svg viewBox="0 0 1000 120" width="100%">
-  <text x="20" y="20" font-size="12" font-weight="600" fill="#78716c">LANE · trigger</text>
-  <rect x="20" y="35" width="200" height="60" rx="8" fill="#f4f1ea" stroke="#e7e1d6"/><text x="120" y="62" text-anchor="middle" font-size="13">Route or job</text><text x="120" y="82" text-anchor="middle" font-size="10" fill="#78716c">path/to/file.ts</text>
-  <line x1="220" y1="65" x2="298" y2="65" stroke="#78716c" marker-end="url(#ar)"/>
-  <rect x="300" y="35" width="200" height="60" rx="8" fill="#fff" stroke="#2f7a52" stroke-width="1.5"/><text x="400" y="62" text-anchor="middle" font-size="13">NEW service</text><text x="400" y="82" text-anchor="middle" font-size="10" fill="#78716c">path/to/new.ts</text>
-  <line x1="500" y1="65" x2="578" y2="65" stroke="#78716c" marker-end="url(#ar)"/>
-  <rect x="580" y="35" width="200" height="60" rx="8" fill="#f4f1ea" stroke="#e7e1d6"/><text x="680" y="62" text-anchor="middle" font-size="13">Writes table</text><text x="680" y="82" text-anchor="middle" font-size="10" fill="#78716c">in one transaction</text>
+  <text class="dim" x="20" y="20" font-size="12" font-weight="600">LANE · trigger</text>
+  <rect class="soft" x="20" y="35" width="200" height="60" rx="8"/><text x="120" y="62" text-anchor="middle" font-size="13">Route or job</text><text class="dim" x="120" y="82" text-anchor="middle" font-size="10">path/to/file.ts</text>
+  <line class="wire" x1="220" y1="65" x2="298" y2="65" marker-end="url(#ar)"/>
+  <rect class="new" x="300" y="35" width="200" height="60" rx="8"/><text x="400" y="62" text-anchor="middle" font-size="13">NEW service</text><text class="dim" x="400" y="82" text-anchor="middle" font-size="10">path/to/new.ts</text>
+  <line class="wire" x1="500" y1="65" x2="578" y2="65" marker-end="url(#ar)"/>
+  <rect class="soft" x="580" y="35" width="200" height="60" rx="8"/><text x="680" y="62" text-anchor="middle" font-size="13">Writes table</text><text class="dim" x="680" y="82" text-anchor="middle" font-size="10">in one transaction</text>
 </svg>
 <div class="caption">Architecture: one lane per trigger, every hop named with its file; failure path included.</div>
 </div>

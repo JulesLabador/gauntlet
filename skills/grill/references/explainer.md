@@ -2,7 +2,7 @@
 
 One self-contained HTML page that teaches a reader the spec's decisions by picture: a diagram or mockup per decision, each with the reason under it. It is for the person who approves and later reviews the work; the spec stays the source of truth.
 
-Start from `explainer-template.html` in this folder: copy it to `.context/grill/<feature>/explainer.html` and replace its placeholder sections. Keep its CSS and its two-column layout: a sticky contents sidebar on the left (one link per section), the content on the right, and Before | After panels side by side inside sections. Restyle only the mockup classes (`.frame`, `.list`, `.row`, `.link`, `.toolbar`) to look like the product; the earlier mockups in `.context/grill/<feature>/` show its styling.
+Start from `explainer-template.html` in this folder: copy it to `.context/grill/<feature>/explainer.html` and replace its placeholder sections. The page is dark mode: keep its CSS, its dark palette and its two-column layout: a sticky contents sidebar on the left (one link per section), the content on the right, and Before | After panels side by side inside sections. Restyle only the mockup classes (`.frame`, `.list`, `.row`, `.link`, `.toolbar`) to look like the product; the earlier mockups in `.context/grill/<feature>/` show its styling.
 
 ## Sections, in order
 
@@ -23,6 +23,8 @@ Start from `explainer-template.html` in this folder: copy it to `.context/grill/
 ## Drawing
 
 - Diagrams are inline `<svg>` with a `viewBox` and no fixed width, text in the page font. Red (`--bad`) marks what was wrong or removed, green (`--good`) what improves.
+- Color SVG only through the template's classes, never a hex `fill` or `stroke`: `box` (main node), `soft` (plain node), `new` (added, green outline), `gone` (removed, red dashed), `wire` (arrow, with `good` or `bad` for a colored path), and `dim`, `good`, `bad` on text. Unclassed text is light ink. A light hex such as `#fff` turns into a white block on the dark page.
+- Mockups of the product use the product's own dark theme where it has one; otherwise the template's `--card`, `--soft` and `--line` colors.
 - Each picture has a one-line `.caption` saying what to notice. Prose carries only what a picture can't.
 - Mockups show real-looking content from the product's domain, never lorem ipsum.
 
