@@ -4,6 +4,10 @@ Takes a feature from an agreed spec to a merge-ready pull request, with as littl
 
 Works in **Claude Code** and **Codex**.
 
+![How gauntlet works: grill or fix writes a spec; deliver runs e2e, review and pr-review-wait in rounds; you get a merge-ready PR plus proof](docs/overview.png)
+
+*Purple boxes are plugin skills; yellow shapes are what they produce. Source: `docs/overview.mmd`.*
+
 ## Install
 
 ### Requirements
