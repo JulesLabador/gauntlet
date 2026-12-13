@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1250" viewBox="0 0 1300 1250" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>How /gauntlet:deliver runs: each step and the subagents it starts</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f5f5f5"/></marker></defs>
+<rect width="1300" height="1250" rx="16" fill="#1e1e1e"/>
+<text x="40" y="44" font-size="13" font-weight="700" letter-spacing="1" fill="#5cc77a">HOW /GAUNTLET:DELIVER RUNS</text>
+<text x="40" y="68" font-size="15" fill="#f5f5f5">Each step on the left; the subagents it starts on the right. Every loop is capped, so a stuck run escalates to you.</text>
+<rect x="80" y="96" width="240" height="52" rx="26.0" fill="#1e1e1e" stroke="#f5f5f5" stroke-width="1.5"/>
+<text x="200.0" y="127.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Your idea or bug report</text>
+<rect x="440" y="96" width="220" height="52" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="550.0" y="119.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">grill / fix</text>
+<text x="550.0" y="136.0" text-anchor="middle" font-size="12" fill="#a3a3a3">settles every decision</text>
+<rect x="780" y="96" width="220" height="52" rx="8" fill="#1e1e1e" stroke="#f5f5f5" stroke-width="1.5"/>
+<text x="890.0" y="119.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Spec</text>
+<text x="890.0" y="136.0" text-anchor="middle" font-size="12" fill="#a3a3a3">.specs/feature.md</text>
+<path d="M320,122 H436" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M660,122 H776" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="718" y="115" text-anchor="middle" font-size="12" fill="#f5f5f5">writes</text>
+<rect x="40" y="178" width="1240" height="890" rx="14" fill="#262626"/>
+<text x="1264" y="202" text-anchor="end" font-size="13" font-weight="700" fill="#5cc77a">deliver</text>
+<path d="M890,148 V166 H200 V206" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="80" y="210" width="240" height="60" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="200.0" y="237.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">Step 0 · Gate</text>
+<text x="200.0" y="254.0" text-anchor="middle" font-size="12" fill="#a3a3a3">checks the spec, opens a worktree</text>
+<text x="440" y="236" font-size="12" fill="#a3a3a3">Your session: checks the spec headings, branches, runs the test baseline.</text>
+<text x="440" y="253" font-size="12" fill="#a3a3a3">No subagents.</text>
+<path d="M200,270 V306" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="80" y="310" width="240" height="60" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="200.0" y="337.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">Step 1 · Implement</text>
+<text x="200.0" y="354.0" text-anchor="middle" font-size="12" fill="#a3a3a3">your session checks · up to 3 rounds</text>
+<path d="M320,340 H436" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="378" y="333" text-anchor="middle" font-size="12" fill="#f5f5f5">starts</text>
+<rect x="440" y="314" width="220" height="52" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="550.0" y="337.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Implementer ×1–3</text>
+<text x="550.0" y="354.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Opus · medium · one per slice</text>
+<path d="M660,340 H736" fill="none" stroke="#f5f5f5" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="698" y="333" text-anchor="middle" font-size="12" fill="#f5f5f5">stuck</text>
+<rect x="740" y="314" width="240" height="52" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="860.0" y="337.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Rescue implementer</text>
+<text x="860.0" y="354.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Opus · high · after 3 failed rounds</text>
+<text x="1010" y="336" font-size="12" fill="#a3a3a3">Slices own separate files,</text>
+<text x="1010" y="353" font-size="12" fill="#a3a3a3">each in its own worktree.</text>
+<path d="M200,370 V421" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="80" y="425" width="240" height="60" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="200.0" y="452.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">Step 2 · QA loop</text>
+<text x="200.0" y="469.0" text-anchor="middle" font-size="12" fill="#a3a3a3">gauntlet:e2e · up to 5 rounds</text>
+<path d="M320,455 H436" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="378" y="448" text-anchor="middle" font-size="12" fill="#f5f5f5">starts</text>
+<rect x="440" y="429" width="200" height="52" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="540.0" y="452.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Tester</text>
+<text x="540.0" y="469.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Sonnet · one per surface</text>
+<rect x="740" y="400" width="220" height="46" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="850.0" y="420.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Skeptic</text>
+<text x="850.0" y="437.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Sonnet · high · per bug</text>
+<rect x="740" y="464" width="220" height="46" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="850.0" y="484.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Skeptic (Codex)</text>
+<text x="850.0" y="501.0" text-anchor="middle" font-size="12" fill="#a3a3a3">same bug, second opinion</text>
+<path d="M640,455 L736,423" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="668" y="424" text-anchor="middle" font-size="12" fill="#f5f5f5">each fail</text>
+<path d="M640,455 L736,487" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="990" y="433" font-size="12" fill="#a3a3a3">Both confirm → failing test, fix,</text>
+<text x="990" y="450" font-size="12" fill="#a3a3a3">mutation check, commit</text>
+<text x="990" y="467" font-size="12" fill="#a3a3a3">They differ → you decide</text>
+<path d="M200,485 V616" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="80" y="620" width="240" height="60" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="200.0" y="647.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">Step 3 · Review loop</text>
+<text x="200.0" y="664.0" text-anchor="middle" font-size="12" fill="#a3a3a3">gauntlet:review · up to 5 rounds</text>
+<path d="M320,650 H390 V581 H436" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="355" y="643" text-anchor="middle" font-size="12" fill="#f5f5f5">starts</text>
+<rect x="440" y="548" width="320" height="66" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="600.0" y="570.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">crossexam</text>
+<text x="600.0" y="587.0" text-anchor="middle" font-size="12" fill="#a3a3a3">correctness, adversarial: Opus</text>
+<text x="600.0" y="604.0" text-anchor="middle" font-size="12" fill="#a3a3a3">robustness, rules, compat, mattpocock: Sonnet</text>
+<rect x="776" y="548" width="150" height="66" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="851.0" y="578.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">ponytail-review</text>
+<text x="851.0" y="595.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Sonnet</text>
+<rect x="942" y="548" width="150" height="66" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="1017.0" y="578.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">audit-branch</text>
+<text x="1017.0" y="595.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Sonnet · if present</text>
+<rect x="1108" y="548" width="150" height="66" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1183.0" y="578.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">codex review</text>
+<text x="1183.0" y="595.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Codex</text>
+<path d="M600,614 V630" stroke="#f5f5f5" stroke-width="1.6"/>
+<path d="M851,614 V630" stroke="#f5f5f5" stroke-width="1.6"/>
+<path d="M1017,614 V630" stroke="#f5f5f5" stroke-width="1.6"/>
+<path d="M1183,614 V630" stroke="#f5f5f5" stroke-width="1.6"/>
+<path d="M520,630 H1183" stroke="#f5f5f5" stroke-width="1.6"/>
+<path d="M520,630 V660" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="528" y="650" text-anchor="start" font-size="12" fill="#f5f5f5">findings</text>
+<rect x="440" y="664" width="200" height="52" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="540.0" y="687.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Triage</text>
+<text x="540.0" y="704.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Sonnet · medium · merge + dedup</text>
+<rect x="740" y="640" width="220" height="46" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="850.0" y="660.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Verifier</text>
+<text x="850.0" y="677.0" text-anchor="middle" font-size="12" fill="#a3a3a3">Sonnet · high · per finding</text>
+<rect x="740" y="700" width="220" height="46" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="850.0" y="720.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Verifier (Codex)</text>
+<text x="850.0" y="737.0" text-anchor="middle" font-size="12" fill="#a3a3a3">same finding</text>
+<path d="M640,690 L736,663" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="668" y="660" text-anchor="middle" font-size="12" fill="#f5f5f5">each new</text>
+<path d="M640,690 L736,723" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="990" y="672" font-size="12" fill="#a3a3a3">Both say fix → fixed, with a test</text>
+<text x="990" y="689" font-size="12" fill="#a3a3a3">Both say dismiss → ledger line</text>
+<text x="990" y="706" font-size="12" fill="#a3a3a3">They differ → you decide</text>
+<path d="M200,680 V776" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="80" y="780" width="240" height="60" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="200.0" y="807.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">pr-review-wait</text>
+<text x="200.0" y="824.0" text-anchor="middle" font-size="12" fill="#a3a3a3">push, open the PR, get CI green</text>
+<text x="440" y="806" font-size="12" fill="#a3a3a3">Your session reads CI logs, fixes failures, answers review comments.</text>
+<text x="440" y="823" font-size="12" fill="#a3a3a3">No subagents.</text>
+<path d="M200,840 V876" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="80" y="880" width="240" height="60" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="200.0" y="907.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">Step 4 · Final pass</text>
+<text x="200.0" y="924.0" text-anchor="middle" font-size="12" fill="#a3a3a3">whole branch, once</text>
+<path d="M320,910 H436" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="378" y="903" text-anchor="middle" font-size="12" fill="#f5f5f5">starts</text>
+<rect x="440" y="880" width="260" height="60" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="570.0" y="899.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">e2e --final</text>
+<text x="570.0" y="916.0" text-anchor="middle" font-size="12" fill="#a3a3a3">testers + skeptics again</text>
+<text x="570.0" y="933.0" text-anchor="middle" font-size="12" fill="#a3a3a3">+ a walkthrough video per UI</text>
+<rect x="724" y="880" width="300" height="60" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="874.0" y="899.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Deep review round</text>
+<text x="874.0" y="916.0" text-anchor="middle" font-size="12" fill="#a3a3a3">every Step 3 reviewer + verifiers,</text>
+<text x="874.0" y="933.0" text-anchor="middle" font-size="12" fill="#a3a3a3">on the whole branch</text>
+<text x="1048" y="902" font-size="12" fill="#a3a3a3">Finds something → fix,</text>
+<text x="1048" y="919" font-size="12" fill="#a3a3a3">one more CI round;</text>
+<text x="1048" y="936" font-size="12" fill="#a3a3a3">twice → escalate</text>
+<path d="M200,940 V976" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="80" y="980" width="240" height="60" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="200.0" y="1007.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">Step 5 · Ready gate</text>
+<text x="200.0" y="1024.0" text-anchor="middle" font-size="12" fill="#a3a3a3">CI green, proof checked, cleaned up</text>
+<text x="440" y="1006" font-size="12" fill="#a3a3a3">Your session: report in the PR body, marks it ready, pings you.</text>
+<text x="440" y="1023" font-size="12" fill="#a3a3a3">No subagents.</text>
+<path d="M200,1040 V1096" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="208" y="1078" text-anchor="start" font-size="12" fill="#f5f5f5">opens</text>
+<rect x="80" y="1100" width="240" height="52" rx="8" fill="#1e1e1e" stroke="#f5f5f5" stroke-width="1.5"/>
+<text x="200.0" y="1131.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Merge-ready PR</text>
+<rect x="400" y="1100" width="180" height="52" rx="26.0" fill="#1e1e1e" stroke="#f5f5f5" stroke-width="1.5"/>
+<text x="490.0" y="1131.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">You merge</text>
+<path d="M320,1126 H396" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M320,1030 H380 V1086 H790 V1096" fill="none" stroke="#f5f5f5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="798" y="1082" text-anchor="start" font-size="12" fill="#f5f5f5">saves</text>
+<rect x="660" y="1100" width="260" height="52" rx="8" fill="#1e1e1e" stroke="#f5f5f5" stroke-width="1.5"/>
+<text x="790.0" y="1123.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Briefing + proof</text>
+<text x="790.0" y="1140.0" text-anchor="middle" font-size="12" fill="#a3a3a3">screenshots, videos, report</text>
+<rect x="40" y="1190" width="150" height="36" rx="10" fill="#1e1e1e" stroke="#5cc77a" stroke-width="2.5"/>
+<text x="115.0" y="1213.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f5f5f5">Step</text>
+<rect x="210" y="1190" width="150" height="36" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5"/>
+<text x="285.0" y="1213.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Subagent</text>
+<rect x="380" y="1190" width="170" height="36" rx="8" fill="#1e1e1e" stroke="#8a8a8a" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="465.0" y="1213.0" text-anchor="middle" font-size="14" font-weight="700" fill="#f5f5f5">Codex subagent</text>
+<text x="570" y="1213" font-size="12" fill="#a3a3a3">Steps run in your session. Dashed boxes run only when the Codex CLI is installed and signed in.</text>
+</svg>
