@@ -1,0 +1,38 @@
+flowchart LR
+  idea(["Your idea<br/>or bug report"])
+  grill["<b>grill</b> / <b>fix</b><br/>asks until decisions are settled"]
+  spec@{ shape: doc, label: "Spec<br/>.specs/feature.md" }
+
+  subgraph deliver ["<b>deliver</b>: writes the code, then repeats each step until clean"]
+    direction TB
+    e2e["<b>e2e</b><br/>proves it works live"]
+    review["<b>review</b><br/>several reviewers, fixes real bugs"]
+    prwait["<b>pr-review-wait</b><br/>gets CI green"]
+    e2e --> review --> prwait
+    e2e -- "fix + re-test<br/>up to 5 rounds" --> e2e
+    review -- "fix + re-review<br/>up to 5 rounds" --> review
+    prwait -. "final pass" .-> e2e
+  end
+
+  pr@{ shape: doc, label: "Merge-ready PR" }
+  proof@{ shape: doc, label: "Proof + briefing<br/>screenshots, videos, report" }
+  you(["You merge"])
+
+  idea --> grill -- writes --> spec --> deliver
+  deliver -- opens --> pr --> you
+  deliver -- saves --> proof
+
+  subgraph key ["Key"]
+    direction TB
+    k1["Plugin skill"]
+    k2@{ shape: doc, label: "Result" }
+  end
+
+  classDef skill fill:#e8e4ff,stroke:#5b4bd6,color:#1d1640
+  classDef result fill:#fff6d6,stroke:#b58900,color:#3a2e00
+  classDef person fill:#fff,stroke:#888,color:#333
+  class grill,e2e,review,prwait,k1 skill
+  class spec,pr,proof,k2 result
+  class idea,you person
+  style deliver fill:#f6f4ff,stroke:#5b4bd6
+  style key fill:#fff,stroke:#ccc
