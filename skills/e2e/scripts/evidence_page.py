@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build one self-contained HTML page of the final result: every image in the evidence folder's last
-round-N folder, each with what to look for and numbered boxes over the parts that matter. Earlier rounds
-and bug repros (before/) stay in the folder but off the page.
+"""Build one self-contained HTML page of the final result: for each surface (round-N/<surface>/), every
+image in the newest round that tested it, each with what to look for and numbered boxes over the parts
+that matter. A final pass split across rounds (web in one, api in the next) keeps every surface's proof.
+Older rounds of a surface and bug repros (before/) stay in the folder but off the page.
 
 usage: evidence_page.py <evidence dir>   writes <dir>/index.html and prints its path.
 
@@ -29,7 +30,7 @@ the proof. Keys, each optional except "summary":
   "not_verified": [str]                    what a person could still run into that nobody saw working,
   "followups": [{"title", "text", "ticket", "url"}]   "ticket" is the tracker id it is filed as; unfiled ones show "No ticket",
   "links": [{"label", "url"}].
-Links (with every video in the last round folder) sit right under the status pills, and follow-ups right under the actions.
+Links (with every video from each surface's newest round) sit right under the status pills, and follow-ups right under the actions.
 
 Reads every images.json under the dir: a JSON list of {"path", "look_for", "marks": [{"x", "y", "w", "h", "note"}]},
 plus optional "item" (the Acceptance item, used as the heading), "result" (pass|fail|skipped), "context"
@@ -204,10 +205,11 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
     return out + "<h2 class='evidence' id='evidence'>Evidence</h2>", toc
 
 
-def build(root: Path, manifest: list[dict], brief: str = "", brief_toc: list[tuple[str, str]] | None = None) -> str:
+def build(root: Path, manifest: list[dict], brief: str = "", brief_toc: list[tuple[str, str]] | None = None, on_disk: list[str] | None = None) -> str:
     described = {e["path"]: e for e in manifest if (root / e["path"]).is_file()}
     shown_before = {str((root / e["before"]["path"]).resolve()) for e in described.values() if e.get("before")}
-    on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.suffix.lower() in IMAGE)
+    if on_disk is None:
+        on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.suffix.lower() in IMAGE)
     rest = [{"path": p} for p in on_disk if p not in described and str((root / p).resolve()) not in shown_before]
     # feature -> (heading, [entries]); keyed without case so "Search" and "search" on two surfaces share a group
     groups: dict[str, tuple[str, list[dict]]] = {}
@@ -276,22 +278,31 @@ article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
 </style></head><body><div class="layout">{nav}<main><h1>{title}</h1><p class="sub">Final result, {count} images. Red boxes mark what to check; the text under each image says what it proves. Videos are linked under Links and sit in the folder.</p>{body}</main></div></body></html>"""
 
 
-if __name__ == "__main__":
-    out_dir = Path(sys.argv[1]).resolve()
+def latest_evidence(out_dir: Path) -> tuple[list[dict], list[str], list[str]]:
     rounds = sorted((d for d in out_dir.glob("round-*") if d.is_dir() and d.name[6:].isdigit()), key=lambda d: int(d.name[6:]))
-    root = rounds[-1] if rounds else out_dir
+    newest = {sub.name: sub for rd in rounds for sub in rd.iterdir() if sub.is_dir()}
+    folders = sorted(newest.values()) or [out_dir]
+
     def rebase(e: dict, folder: Path) -> dict:
-        out = {**e, "path": str((folder / e["path"]).relative_to(root))}
-        if e.get("before"):  # may sit outside the round folder, e.g. evidence/before/
-            out["before"] = {**e["before"], "path": os.path.relpath(folder / e["before"]["path"], root)}
+        out = {**e, "path": str((folder / e["path"]).relative_to(out_dir))}
+        if e.get("before"):
+            out["before"] = {**e["before"], "path": os.path.relpath(folder / e["before"]["path"], out_dir)}
         return out
 
-    manifest = [rebase(e, m.parent) for m in sorted(root.rglob("images.json")) for e in json.loads(m.read_text())]
+    files = [p for f in folders for p in sorted(f.rglob("*")) if p.is_file()]
+    manifest = [rebase(e, m.parent) for m in files if m.name == "images.json" for e in json.loads(m.read_text())]
+    images = [str(p.relative_to(out_dir)) for p in files if p.suffix.lower() in IMAGE and "before" not in p.relative_to(out_dir).parts[:1]]
+    videos = [str(p.relative_to(out_dir)) for p in files if p.suffix.lower() in VIDEO]
+    return manifest, images, videos
+
+
+if __name__ == "__main__":
+    out_dir = Path(sys.argv[1]).resolve()
+    manifest, on_disk, videos = latest_evidence(out_dir)
     brief_file = out_dir / "briefing.json"
-    videos = sorted(str(p.relative_to(out_dir)) for p in root.rglob("*") if p.suffix.lower() in VIDEO)
     brief, brief_toc = briefing(json.loads(brief_file.read_text()), videos) if brief_file.is_file() else ("", [])
     out = out_dir / "index.html"
-    page = build(root, manifest, brief, brief_toc)
+    page = build(out_dir, manifest, brief, brief_toc, on_disk)
     assert not any(k in page for k in ("{title}", "{count}", "{nav}", "{body}")), "page template left unfilled"
     out.write_text(page)
     print(out)

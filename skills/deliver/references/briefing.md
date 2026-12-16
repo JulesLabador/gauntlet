@@ -22,7 +22,7 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 | `also_checked` | `[string]` | Checks with no screen, one short line each: tests, error logging, analytics events, the database migration, code review. Shown small under Verified as "Behind the scenes". |
 | `not_verified` | `[string]` | What a person could still run into that nobody saw working. See **Verified, and not** below. |
 | `followups` | `[{title, text, ticket, url}]` | Work left for later, and costs that were accepted. `ticket` is the tracker id the work is filed as (for example "ROM-2172") and `url` links to it; look up or file the ticket before writing the entry. An entry without `ticket` is marked "No ticket" on the page. Shown right under `actions`. |
-| `links` | `[{label, url}]` | The PR, the ticket, and any spec or doc the reader needs. Shown as a row right under the status pills, with the final round's walkthrough videos added automatically. |
+| `links` | `[{label, url}]` | The PR, the ticket, and any spec or doc the reader needs. Shown as a row right under the status pills, with the walkthrough videos from each surface's newest round added automatically. |
 
 ## Verified, and not
 
