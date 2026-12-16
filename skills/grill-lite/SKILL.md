@@ -19,4 +19,4 @@ For small changes where the full `/gauntlet:grill` interview costs more than the
 
 5. Run the **cold read** in step 4 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`. Its one round of questions comes on top of the three.
 
-6. Build the spec **explainer**, `.context/grill/<feature>/explainer.html`, per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`, sized to the change: a section only for each Decision that changes behaviour or a screen. A "(default, not asked)" Decision shares one section. `open` it, then give the user the spec path, the explainer path and the command `/gauntlet:deliver-lite <path>`.
+6. Build the spec **explainer**, `.context/grill/<feature>/explainer.html`, per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`, sized to the change: a section only for each Decision that changes behaviour or a screen, plus its **UI architecture** section (the whole page, then the part being changed) whenever the change touches UI. A "(default, not asked)" Decision shares one section. `open` it, then give the user the spec path, the explainer path and the command `/gauntlet:deliver-lite <path>`.

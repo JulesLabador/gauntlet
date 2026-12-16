@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example: UI architecture section (hotel page, React / Next.js)</title>
+<style>
+  :root { --ink:#292524; --muted:#78716c; --line:#e7e1d6; --soft:#f4f1ea; --bg:#fdfcfa; --good:#15803d; --bad:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, "Inter", sans-serif; }
+  .wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+  nav { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 13px; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
+  nav a:hover { color: var(--ink); }
+  nav .t { font-weight: 600; margin-bottom: 8px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 56px 0 4px; padding-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 16px; }
+  h3 { font-size: 13px; margin: 18px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 16px; max-width: 860px; }
+  .tag { display: inline-block; font-size: 11px; border-radius: 99px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; background: var(--soft); color: var(--muted); font-weight: 500; }
+  .tag.d { background: var(--ink); color: #faf8f4; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .why { background: var(--soft); border-radius: 8px; padding: 10px 14px; margin-top: 12px; max-width: 860px; }
+  .caption { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .before-h { color: var(--bad); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+  .after-h { color: var(--good); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+  code { font: 12px/1.5 ui-monospace, Menlo, monospace; }
+  pre { background: #1c1917; color: #e7e5e4; border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; font: 12px/1.55 ui-monospace, Menlo, monospace; }
+  pre .k { color: #93c5fd; } pre .s { color: #86efac; } pre .c { color: #a8a29e; } pre .w { color: #fca5a5; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; border-top: 0; }
+  svg text { font-family: -apple-system, "Inter", sans-serif; }
+  @media (max-width: 900px) { .wrap { display: block; } nav { position: static; margin-bottom: 16px; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+<body>
+<div class="wrap" style="display:block;max-width:1100px">
+<main>
+<h1>Example: the UI architecture section</h1>
+<p class="sub">A real example from a Next.js hotel page (Analogue ANA-2919). Copy the <b>structure</b>: first the whole page as a tree, showing where each part gets its data, then the part being changed. Draw it in the explainer template's classes, not this page's light colors. The same shape works for SwiftUI: screens and views instead of routes and components, and <code>@Observable</code> models, <code>.task</code> or async loaders instead of loaders and query hooks.</p>
+<h2 id="arch">Page architecture: from first principles</h2>
+<p class="sub">In the Next.js App Router, the “fetch where you use it” idea doesn't need client hooks. A server component can await a <code>cache()</code>-wrapped loader directly. Every section that calls it in the same request shares one backend call. The repo already does this with <code>getServerTrip</code>. So each section loads its own data, and nothing is threaded through a parent. Client hooks fit data that changes after the page is on screen, which here means only the late rates.</p>
+<div class="grid2">
+<div class="card"><div class="before-h">Now: one body holds everything, props threaded down</div><svg viewBox="0 0 470 470" width="100%">
+<rect x="10" y="10" width="450" height="450" rx="7" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/><text x="20" y="28" font-size="12" font-weight="600">page.tsx (route)</text><text x="20" y="44" font-size="10.5" fill="#57534e">parses params, loads hotel + checkout,</text><text x="20" y="58" font-size="10.5" fill="#57534e">builds lateRates, decides held/refresh</text>
+<rect x="30" y="64" width="410" height="30" rx="7" fill="#fff" stroke="#e7e1d6" stroke-width="1"/><text x="40" y="82" font-size="12" font-weight="600">Back link  (needs hotel name → prop)</text>
+<rect x="30" y="102" width="410" height="348" rx="7" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/><text x="40" y="120" font-size="12" font-weight="600">HotelRoomPhotosRefresh (client wrapper)</text><text x="40" y="136" font-size="10.5" fill="#57534e">props: photo flags, lateRates — wraps everything</text>
+<rect x="50" y="156" width="370" height="284" rx="7" fill="#fff" stroke="#e7e1d6" stroke-width="1"/><text x="60" y="174" font-size="12" font-weight="600">HotelDetailsView  (the “body”)</text><text x="60" y="190" font-size="10.5" fill="#57534e">props: details, checkout, lateRates, stay</text>
+<rect x="70" y="206" width="330" height="30" rx="7" fill="#fff" stroke="#e7e1d6" stroke-width="1"/><text x="80" y="224" font-size="12" font-weight="600">Photo mosaic</text>
+<rect x="70" y="244" width="330" height="58" rx="7" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/><text x="80" y="262" font-size="12" font-weight="600">HotelHeader  — inside the body</text><text x="80" y="278" font-size="10.5" fill="#57534e">props: hotel, lateRates, ratesShown</text><text x="80" y="292" font-size="10.5" fill="#57534e">  └ View rates button ← lateRates</text>
+<rect x="70" y="310" width="330" height="30" rx="7" fill="#fff" stroke="#e7e1d6" stroke-width="1"/><text x="80" y="328" font-size="12" font-weight="600">About</text>
+<rect x="70" y="348" width="330" height="82" rx="7" fill="#fff" stroke="#e7e1d6" stroke-width="1"/><text x="80" y="366" font-size="12" font-weight="600">HotelRoomsForStay</text><text x="80" y="382" font-size="10.5" fill="#57534e">props: details, checkout, lateRates, stay</text><text x="80" y="396" font-size="10.5" fill="#57534e">  └ HotelRooms ← rooms, checking</text>
+</svg>
+<div class="caption">Red: holds data it doesn't use, or holds logic that belongs elsewhere. The header sits inside the body and receives <code>lateRates</code> only to pass to its button. The photo checker wraps the whole page.</div></div>
+<div class="card"><div class="after-h">Proposed: page lays out sections, each loads its own data</div><svg viewBox="0 0 470 470" width="100%">
+<rect x="10" y="10" width="450" height="450" rx="7" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/><text x="20" y="28" font-size="12" font-weight="600">page.tsx (route): params → stay, then layout only</text><text x="20" y="44" font-size="10.5" fill="#57534e">no data passed between sections</text>
+<rect x="30" y="64" width="410" height="92" rx="7" fill="#fff" stroke="#15803d" stroke-width="1.5"/><text x="40" y="82" font-size="12" font-weight="600">HotelPageHeader  (server)</text><text x="40" y="98" font-size="10.5" fill="#57534e">reads getServerHotel(stay) itself</text><text x="40" y="112" font-size="10.5" fill="#57534e">back link · photos · name · rating · stay card</text><text x="40" y="126" font-size="10.5" fill="#57534e">View rates button (scrolls; no rate data)</text>
+<text x="235" y="172" text-anchor="middle" font-size="10" fill="#78716c">sibling, below — not inside the header</text>
+<rect x="30" y="182" width="410" height="48" rx="7" fill="#fff" stroke="#15803d" stroke-width="1.5"/><text x="40" y="200" font-size="12" font-weight="600">HotelAbout  (server)</text><text x="40" y="216" font-size="10.5" fill="#57534e">reads getServerHotel(stay)</text>
+<rect x="30" y="240" width="410" height="150" rx="7" fill="#fff" stroke="#15803d" stroke-width="1.5"/><text x="40" y="258" font-size="12" font-weight="600">HotelRoomsSection</text><text x="40" y="274" font-size="10.5" fill="#57534e">first rooms: getServerHotel(stay)</text><text x="40" y="288" font-size="10.5" fill="#57534e">late rooms: see options A / B below</text><text x="40" y="302" font-size="10.5" fill="#57534e">photo checker lives here, next to the rooms it watches</text><text x="40" y="316" font-size="10.5" fill="#57534e"></text><text x="40" y="330" font-size="10.5" fill="#57534e"> └ HotelRooms (client) ← rooms, checking</text>
+<rect x="30" y="400" width="410" height="50" rx="7" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1"/><text x="40" y="418" font-size="12" font-weight="600">getServerHotel = cache(loader)</text><text x="40" y="434" font-size="10.5" fill="#57534e">one backend call per request, however many sections read it</text>
+</svg>
+<div class="caption">Header above body as siblings. The header gets nothing about rates. View rates only scrolls to the rooms section, which shows “No rooms” or rooms itself. The photo checker moves next to the rooms it watches.</div></div>
+</div>
+<h3>The late rates: two ways</h3>
+<div class="grid2">
+<div class="card"><div class="after-h">A · Server streaming (Suspense)</div><svg viewBox="0 0 470 250" width="100%">
+<rect x="10" y="10" width="450" height="230" rx="7" fill="#fff" stroke="#e7e1d6" stroke-width="1"/><text x="20" y="28" font-size="12" font-weight="600">HotelRoomsSection (server)</text>
+<rect x="30" y="40" width="410" height="190" rx="7" fill="#faf8f4" stroke="#e7e1d6" stroke-width="1"/><text x="40" y="58" font-size="12" font-weight="600">&lt;Suspense fallback={{rooms from A + Checking line}}&gt;</text><text x="40" y="74" font-size="10.5" fill="#57534e"></text><text x="40" y="88" font-size="10.5" fill="#57534e">  LateRooms (server, async)</text><text x="40" y="102" font-size="10.5" fill="#57534e">    awaits getServerLateRates(stay)  — B, cached</text><text x="40" y="116" font-size="10.5" fill="#57534e">    renders the full rooms list</text><text x="40" y="130" font-size="10.5" fill="#57534e"></text><text x="40" y="144" font-size="10.5" fill="#57534e">No client hook, no context, no Promise prop.</text><text x="40" y="158" font-size="10.5" fill="#57534e">React swaps the fallback for LateRooms when B lands.</text><text x="40" y="172" font-size="10.5" fill="#57534e">Cost: the rooms list remounts on the swap:</text><text x="40" y="186" font-size="10.5" fill="#57534e">local state not in the URL (expanded rooms, toggles) resets.</text>
+</svg></div>
+<div class="card"><div class="after-h">B · Client query hook (TanStack)</div><svg viewBox="0 0 470 250" width="100%">
+<rect x="10" y="10" width="450" height="230" rx="7" fill="#fff" stroke="#e7e1d6" stroke-width="1"/><text x="20" y="28" font-size="12" font-weight="600">HotelRoomsSection</text>
+<rect x="30" y="40" width="410" height="190" rx="7" fill="#faf8f4" stroke="#e7e1d6" stroke-width="1"/><text x="40" y="58" font-size="12" font-weight="600">useLateHotelRates(stay)  — TanStack query hook</text><text x="40" y="74" font-size="10.5" fill="#57534e">GET app/api/hotel-search/hotels/[code]/late-rates</text><text x="40" y="88" font-size="10.5" fill="#57534e">  → backend same endpoint, refresh=program_rates</text><text x="40" y="102" font-size="10.5" fill="#57534e"></text><text x="40" y="116" font-size="10.5" fill="#57534e">Any component calls the hook; the query cache dedupes.</text><text x="40" y="130" font-size="10.5" fill="#57534e">Same pattern as hotel-rates.queries.ts on search results.</text><text x="40" y="144" font-size="10.5" fill="#57534e">No remount: the list re-renders with the new rooms.</text><text x="40" y="158" font-size="10.5" fill="#57534e">Cost: one new Next.js GET route (backend unchanged), and</text><text x="40" y="172" font-size="10.5" fill="#57534e">the request starts after the page loads in the browser.</text>
+</svg></div>
+</div>
+<div class="why"><b>Repo rule to know:</b> CLAUDE.md says the app loads data on the server first, and client query hooks are a listed exception (itinerary, booking, search-result rates and photos). Loading the whole hotel page through client hooks would break that rule and draw later, because nothing shows until the browser asks. Option B adds the hotel page's late rates to that exception list, the way search results already are.</div>
+
+
+</main></div>
+</body></html>
