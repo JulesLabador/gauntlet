@@ -13,8 +13,9 @@ If the text asks for something new or changed on purpose rather than describing 
 2. **Root cause.** Trace the symptom back to the first place the code goes wrong, and grep every caller of that code: the fix belongs there, not where the symptom shows. List the other places the same cause breaks, and any data the bug has already written wrong.
 
 3. **Diagnosis page.** Copy `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer-template.html` to `.context/fix/<bug>/diagnosis.html` and keep its layout and drawing rules (`${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`, **Drawing**). Sections, in order:
+   - **In simple terms**: the bug told for someone who does not code, through one everyday analogy (a picture frame and a sheet of paper, a mailbox, a queue). A step-by-step picture in the same analogy: how it should work, what goes wrong, what the user saw, and the fix. Under it, one numbered sentence per step. Say why it happens only sometimes when it does (a short window, a slow network, one kind of record).
    - **Bug**: repro steps, expected vs actual, and the evidence from step 1.
-   - **Root cause**: a diagram of the flow with the failing step marked in red, the file and line, and a one-line caption saying why it fails.
+   - **Root cause**: a diagram of the flow with the failing step marked in red, the file and line, and a one-line caption saying why it fails. Under it, an **In plain words** table with one row for every technical term the diagram or caption names (an element, a CSS property, a component or code name, a protocol field): what it is in everyday words, and what it is in the **In simple terms** analogy. End with one or two sentences that retell the cause using only those plain words.
    - **Blast radius**: every caller or path the same cause reaches, and any bad data already written.
    - **Proposed fix**: a Before | After of the code or the flow at the root cause, with the recommended fix marked. When two reasonable fixes exist, one panel per option, labelled as in the questions.
    - **Questions**: one words-only section per open fork, numbered Q1, Q2, ... as asked.
