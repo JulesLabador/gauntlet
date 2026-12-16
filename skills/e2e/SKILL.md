@@ -33,7 +33,8 @@ Each round is one Workflow run, with a watchdog armed in the same turn. Record i
 ```
 Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
   args: { surfaces: [{surface, items, reason}], specPath, round, final, testersPerSurface,
-          evidenceDir: "<abs repo root>/.context/ship/<slug>/evidence", repo: "<abs repo root>" } })
+          evidenceDir: "<abs repo root>/.context/ship/<slug>/evidence", repo: "<abs repo root>",
+          recorder: "${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/recorder.cjs" } })
 ```
 
 `final` is true only with `--final`. `testersPerSurface` is 2 only with `--testers 2`; otherwise leave it out.
@@ -41,7 +42,7 @@ Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
 **Two testers** (`--testers 2`): each non-final round splits every surface's items between two testers working at once, each with its own records, browser and evidence subfolder (`<surface>/t1/`, `<surface>/t2/`); final rounds keep one tester so one walkthrough video covers every item. Every tester and skeptic in such a round shares one running app, so before each such round start the app and its stack yourself, add them to `processes.md`, and name their URLs in each surface's `reason`. They use that stack and leave it running; you stop it per **Cleanup**.
 
 After each round:
-1. **Check the proof.** Run `test -s` on every `evidence` path and every `videos` path the round returned. A missing or empty file turns that item into a fail (no proof). A missing video counts like an entry in `missing_videos`. Never accept a pass whose file you have not checked.
+1. **Check the proof.** Run `test -s` on every `evidence` path and every `videos` path the round returned. A missing or empty file turns that item into a fail (no proof). A missing video counts like an entry in `missing_videos`. A walkthrough video must be high quality with the pointer visible: check a web video with `ffprobe` (at least 2560 pixels wide) and look at a few frames (`ffmpeg -ss <t> -i <video> -frames:v 1 <png>`) to see the pointer and a click ring; a video that fails either counts as missing. Never accept a pass whose file you have not checked.
 2. **Fix.** For each `confirmed_bugs` entry: write a failing test at the tier `gauntlet:write-tests` picks, fix at the root cause, run the **Mutation check**, commit per **Commit discipline**.
 3. **Log.** `rejected_bugs` go in `decisions.md` with the skeptic's reason. `disputed_bugs` (the Claude and Codex skeptics disagree on whether the bug is real, see **Codex seats**) go in `questions.md`, one question each with both `claude_verdict` and `codex_verdict`; fix one only once the user says it is real. A `blocked` entry (for example a sign-in only a person can do) and anything **Fix or escalate** says to escalate go in `questions.md`.
 4. **Clean up.** Copy the round's `started` list into `processes.md`, then stop and check per **Cleanup**: every simulator, app, server, tab and stack the testers, skeptics or your own fixes started is shut down before the next round or before returning. Put each `left_running` entry on the ledger and stop it.

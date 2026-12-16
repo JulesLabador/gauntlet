@@ -7,8 +7,8 @@ export const meta = {
   ],
 }
 
-// args: { surfaces: [{ surface, items, reason }], specPath, round, final, evidenceDir, repo, testersPerSurface (2 splits non-final rounds) }
-const { surfaces, specPath, round, final, evidenceDir, repo } = args
+// args: { surfaces: [{ surface, items, reason }], specPath, round, final, evidenceDir, repo, testersPerSurface (2 splits non-final rounds), recorder (abs path of skills/e2e/scripts/recorder.cjs) }
+const { surfaces, specPath, round, final, evidenceDir, repo, recorder } = args
 // A final round records one walkthrough video per surface, which needs every item in one tester's hands.
 const split = !final && args.testersPerSurface === 2
 const testers = surfaces.flatMap(s => {
@@ -21,6 +21,14 @@ const testers = surfaces.flatMap(s => {
     othersItems: s.items.filter((_, i) => i % of !== k),
   }))
 })
+const RECORDING = surface =>
+  surface === 'web'
+    ? `Record the web walkthrough at full quality with the pointer visible, so a reader sees where each click lands. ${recorder ? `Use the recorder at ${recorder}: const rec = require(that path); launch Chromium with rec.browserOptions, open the context with rec.contextOptions, call const stop = await rec.startRecording(page, '<folder>/walkthrough.mp4') before the first goto, do every click with await rec.click(page, locator) (it glides the pointer to the element, clicks and pauses; a red ring marks the click), move the mouse with page.mouse.move(x, y, { steps: 20 }) before typing into a field, wait about a second on each result before the next step, and finish with await stop(). It writes a 2560x1600 H.264 .mp4 and refuses to finish if the frames are smaller.` : 'Record with Playwright at 2560x1600 (viewport 1280x800, deviceScaleFactor 2, Chromium launched with --force-device-scale-factor=2, captured through the Chrome DevTools screencast and encoded to H.264 .mp4 with ffmpeg), not with recordVideo, which records at half that size. Draw a visible pointer into the page with an init script (an arrow that follows mousemove and a ring on mousedown), glide the mouse to each target with page.mouse.move(x, y, { steps: 20 }) before clicking, and wait about a second on each result.'} Check the file with ffprobe: it must be at least 2560 pixels wide.`
+    : surface === 'desktop'
+      ? 'Record the desktop walkthrough at the display\'s native resolution with the pointer and clicks visible: on macOS, screencapture -v -C -k <file>.mov (-C draws the cursor, -k marks each click). Glide the pointer to each target and wait about a second on each result.'
+      : surface === 'ios'
+        ? 'Record the iOS walkthrough at the device\'s native resolution with touches visible: turn on the simulator\'s touch indicators first (defaults write com.apple.iphonesimulator ShowSingleTouches 1, then restart Simulator), and record with xcrun simctl io booted recordVideo --codec h264 <file>.mp4. Wait about a second on each result.'
+        : ''
 const testerLabel = t => (t.of > 1 ? `${t.surface} t${t.number}` : t.surface)
 const evidenceFolder = t => `${evidenceDir}/round-${round}/${t.surface}${t.of > 1 ? `/t${t.number}` : ''}`
 const SHARED_STACK = `Other agents are testing on this machine right now against one shared app. The app, its stack and its database are already running: use them, leave every server, stack and database as you found it, and if the app is down, set blocked.`
@@ -174,7 +182,7 @@ For each item record pass, fail or skipped, with evidence: one file path saved u
 ${UI_SURFACES.includes(s.surface) ? 'This surface has a UI: evidence must be a screenshot (.png/.jpg) or video. A pass backed only by a log is counted as skipped.' : 'Evidence is a log or command-output file.'}
 ${s.surface === 'web' ? 'Take every web screenshot with Playwright, never with a browser extension or a screen-capture tool (those return small, compressed images that look blurry on the evidence page): a script that opens the page in Chromium with a viewport of about 1280x800 and deviceScaleFactor 2, performs the steps, and saves page.screenshot() as a .png. Use the Playwright already in the repo (look in node_modules/.bin of the app under test); if it is not installed, install it (npm install --no-save playwright in that app, then npx playwright install chromium) and say so in your report. You may still drive the app in a browser tab to explore it; the saved evidence images come from Playwright.' : ''}
 For every image you save, append an entry to images.json in the same folder (a JSON list; read it first, since earlier shots may be there): {"path": "<file name>", "feature": "<the user-facing feature or screen it shows, in two to four words, named after the spec (e.g. Home Friends card, People search); testers on other surfaces name the same feature the same way, since the page groups screenshots by it>", "item": "<the Acceptance item it proves, in a few words>", "result": "<pass|fail|skipped>", "look_for": "<one sentence: what a reviewer should check here, and whether it passes>", "marks": [{"x", "y", "w", "h", "note"}], "context": "<two or three plain sentences for someone who has not seen the feature: what the item means for the user, what changed from before, and anything not checked here>"}. Describe the finished feature as a user sees it; bugs found and fixes made belong in your report, not in images.json. Each mark boxes one thing that proves or breaks the item (the price, the overflowing edge, the error text), in the image's own pixels: the element's bounding rect, minus the screenshot's clip origin, times the device scale factor. Its note says in one plain sentence what the box shows. When the evidence folder's before/ holds a shot of the same screen before the change (a bug repro), add "before": {"path": "<path to it, relative to this images.json>", "look_for": "<one sentence: what was wrong there>", "marks": [...]}; the page shows it in a Before column beside your shot.
-${final ? `Final pass: if the surface has a UI, also record ONE walkthrough video covering every item in order, saved under that folder, and return its path as video.` : ''}
+${final ? `Final pass: if the surface has a UI, also record ONE walkthrough video covering every item in order, saved under that folder, and return its path as video.\n${RECORDING(s.surface)}` : ''}
 ${CLEANUP}
 If a precondition needs a human (for example a sign-in only a person can do), stop and set blocked to what is needed. Never ask the user directly.`,
       { phase: 'Test', label: `qa ${testerLabel(s)}`, schema: REPORT, model: 'sonnet' },

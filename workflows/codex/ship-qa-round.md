@@ -2,7 +2,7 @@
 
 Codex version of `workflows/ship-qa-round.js`. The prompts and schemas live in that file; follow **Codex playbooks** in `skills/deliver/references/delivery-rules.md` to build them.
 
-Args: `{ surfaces: [{ surface, items, reason }], specPath, round, final, evidenceDir, repo, testersPerSurface }`.
+Args: `{ surfaces: [{ surface, items, reason }], specPath, round, final, evidenceDir, repo, testersPerSurface, recorder }`.
 
 1. **Test.** For each entry of `testers`, spawn one tester with the first `agent(` prompt in the `pipeline(` (label `qa <testerLabel>`, schema `REPORT`). `testers` has one entry per surface; when `testersPerSurface` is 2 and the round is not final, a surface with two or more items gets two entries with disjoint items, and every tester's prompt carries the `coordination` block. `UI_SURFACES` and `CLEANUP` are constants at the top of the file.
 2. **Check visual proof.** When a tester returns, apply `enforceVisual`: on a `desktop`, `ios` or `web` surface, a `pass` whose evidence is not a `.png/.jpg/.jpeg/.gif/.webp/.mp4/.mov/.webm` file becomes `skipped`, with `shows` set to `no screenshot (evidence was <evidence>); <shows>`.
