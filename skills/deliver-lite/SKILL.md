@@ -28,6 +28,8 @@ Done when the repo's tests, lint and typecheck for the touched code pass.
 
 Check each Acceptance item yourself, once, on its surface (call the API, run the CLI, drive the web page or app), and save one proof file per item under `<repo root>/.context/ship/<slug>/evidence/` (append `.context/` to `$(git rev-parse --git-common-dir)/info/exclude` if `git check-ignore -q .context` fails). Confirm each with `test -s`.
 
+Take every web screenshot with Playwright, never with a browser extension's or the OS's screenshot tool: those save small JPEGs that blur on the evidence page. Use a Chromium viewport of about 1280x800 with `deviceScaleFactor: 2` and save `page.screenshot()` as a `.png`, clipped to the part of the page that proves the item when the full page would hide it. Use the repo's own Playwright (`node_modules/.bin` of the app under test). If it is missing, run `npm install --no-save playwright && npx playwright install chromium` and say so in the report. You may still explore in a browser tab, but the saved proof comes from Playwright. Check each image is at 2x: `sips -g pixelWidth` (macOS) or `file` shows twice the CSS width it captured. A full-window shot is 2560 wide.
+
 A failing item gets a failing test, a fix and a re-check of that item only. Stop everything you started per **Cleanup** before moving on.
 
 ## Step 4: One review
