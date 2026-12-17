@@ -1,6 +1,6 @@
 {
   "name": "gauntlet",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Spec to merge-ready PR: implement, adversarial QA, multi-reviewer review, CI loop.",
   "author": { "name": "Jules Labador" },
   "skills": "./skills/"
