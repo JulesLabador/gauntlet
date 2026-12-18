@@ -8,7 +8,7 @@ For small changes where the full `/gauntlet:grill` interview costs more than the
 
 1. Read the code the change touches, so every question names a real fork in this codebase. List the open forks: places where the code, the repo's rules and its existing conventions leave two reasonable answers. Everything they already decide becomes a Decision with that reason, not a question.
 
-2. Ask in rounds, at most **three**. Each round is one AskUserQuestion call (`mcp__conductor__AskUserQuestion` in Conductor): at most 4 questions, recommended option first. After each round, add the forks the answers opened (an edge case, an error path, what happens to existing data) and drop the ones they settled. Stop when the fork list is empty or after round three; a fork still open then becomes a Decision on the recommended option, marked "(default, not asked)". A clear request with no forks gets no questions.
+2. Ask in rounds, at most **three**. Each round is one AskUserQuestion call (`mcp__conductor__AskUserQuestion` in Conductor): at most 4 questions, recommended option first, each option following **Name what is new** in step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`. After each round, add the forks the answers opened (an edge case, an error path, what happens to existing data) and drop the ones they settled. Stop when the fork list is empty or after round three; a fork still open then becomes a Decision on the recommended option, marked "(default, not asked)". A clear request with no forks gets no questions.
 
 3. Write `.specs/<feature>.md` in the format of step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`. Keep it short but complete:
    - one line per Decision, each with its reason;
