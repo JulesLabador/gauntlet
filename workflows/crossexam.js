@@ -306,8 +306,12 @@ What to watch for specifically:
 - Rules violated with the alarm switched off: a lint suppression (# noqa, eslint-disable, type: ignore, pragma) on exactly the pattern a rule bans is a violation, not compliance.
 - Checklist rules ("any PR that adds X must also do Y"): if the diff adds X, verify Y is in the diff too (e.g. a new agent call path vs the telemetry checklist; a user-facing capability vs the self-knowledge doc).
 - Rules about interactions with unchanged code (e.g. "every write path updates both state fields"): the diff adding a new write path triggers the rule even though the other paths are untouched.
-Only report a violation when the rule file ACTUALLY states the rule — quote the exact rule sentence and name the rule file in the body. If you cannot quote it, it is not a finding.
+Only report a violation of a project rule when the rule file ACTUALLY states the rule — quote the exact rule sentence and name the rule file in the body. If you cannot quote it, it is not a finding.
 priority: 1 when the rule file records a real past incident as its WHY; otherwise 2.
+
+One BUILT-IN rule applies in every repo and needs no rule file, unless a project rule says otherwise — DECIDE ONCE: when code does different things by mode (a path, a kind, a state), one function picks the mode and returns a named value from a closed set, and one exhaustive switch or lookup table hands off to one handler per mode.
+Report code this diff ADDS that: tests the same condition, or the same combination of flags, in more than one branch or function to choose behavior; takes a true/false parameter whose job is to switch what the function does; compares the same string or enum value in several places to choose behavior; or branches over a closed set of values with nothing that fails when a value has no branch.
+Do not report a condition tested once, a guard clause, or code the diff only moves. In the body, name every place the question is asked (file:line) and the fix: one deciding function, one switch, one handler per mode. priority 2; name the rule as "built-in: decide once".
 ${CRITICAL}
 
 Follow <finding_format> for every finding:${FINDING_FORMAT}

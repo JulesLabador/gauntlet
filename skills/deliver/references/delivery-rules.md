@@ -73,6 +73,17 @@ While implementing, follow the repo's own `CLAUDE.md`, `AGENTS.md`, `.claude/rul
 
 **Keep a running decisions log as you go.** Every time you make a judgement call (which approach, which name, how to read an ambiguous ticket, a trade-off with real pros and cons), append it to the skill's decisions log right then, with the four facts the report needs (see the report rules). Writing it live, not reconstructing it at the end, is the only way the report ends up complete.
 
+## Decide once
+
+When code does different things by mode (a path, a kind, a state), pick the mode in one place and act on it in one place:
+
+- **One function decides.** It takes the inputs and returns a named value from a closed set (a string union or enum, such as `"best_first" | "price_limit" | "price_sort"`). It does no work.
+- **One exhaustive switch** (or lookup table) on that value hands off to one handler per mode, written so that a new mode fails the typecheck or a test until it has a handler.
+- **A handler never asks again** which mode it is in. What it needs comes as arguments. Modes that share steps call the same helper.
+- **Not allowed in new code:** the same condition, or the same mix of flags, tested in more than one branch or function; a true/false parameter whose job is to switch what a function does; the same string compared in several places.
+
+A condition tested once is a plain `if`: the rule starts at the second place the same question is asked. The repo's own rules win where they differ. Code you only move keeps its shape unless the spec says to change it.
+
 ## Mutation check
 
 A test that backs a fix proves itself this way: revert the fix with a targeted edit (never `git stash`, never a broad `sed`), run the test, then restore the fix. It passes only when the test fails **on its assertion**. A build, import or syntax error proves nothing: correct the revert and run it again. A test that still passes misses the bug: rewrite it.

@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Carry one spec from approved to merge-ready without the user watching. The user is pinged for two things only: a decision the spec does not settle, and "ready to merge". Merging is theirs.
 
-Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Mutation check, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
+Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Decide once, Mutation check, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
 
 Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail`, `mattpocock-skills` and `pstack`, which the plugin declares; if one is missing, stop and say which.
 
@@ -50,7 +50,7 @@ The subagent then writes a test that fails because of the bug and commits it wit
 Start each implementer as a fresh agent with the Agent tool, pinned per **Implementer agents** in the shared rules, all slices in the same turn. It sees none of this session, so the brief carries everything:
 - Its worktree root and branch as absolute paths, and that it works only there.
 - When split: its slice, the files it owns, the files other slices own (read-only for it), and the interfaces it consumes. Needing to edit a file outside its slice is a fork it reports instead of making the edit.
-- The spec path, this skill's `references/delivery-rules.md` (it follows **Commit discipline** and **Fix or escalate**), and the repo's `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` files it must read.
+- The spec path, this skill's `references/delivery-rules.md` (it follows **Commit discipline**, **Decide once** and **Fix or escalate**), and the repo's `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` files it must read.
 - Every fact you already gathered (file:line) and every decision already settled, including bug mode's root cause.
 - The build and test commands, with build output inside the worktree per **Worktree tripwire** step 5.
 - Forks: where the spec's Decisions answer, follow them. Where an unanswered fork falls under **Fix or escalate**'s escalate list, it builds everything that does not depend on it and reports the question; it never asks the user itself.

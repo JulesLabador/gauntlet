@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 `/gauntlet:deliver` for small changes: every stage runs **once**. No loops, no state folder, no final pass. When a stage finds more than one pass can settle, say so in the report and suggest `/gauntlet:deliver` or `/gauntlet:review`.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Cleanup, Fix or escalate). Uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js` and the skill `gauntlet:pr-review-wait`.
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Decide once, Cleanup, Fix or escalate). Uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js` and the skill `gauntlet:pr-review-wait`.
 
 ## Step 1: Spec and branch
 
@@ -20,7 +20,7 @@ Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md
 
 ## Step 2: Implement
 
-Follow `mattpocock-skills:tdd`: a failing test first, then the code. Pick each test's tier and write it on fakes per `gauntlet:write-tests`. For a bug, reproduce it first and fix at the root cause. Commit per **Commit discipline**. At a fork the spec does not settle, apply **Fix or escalate**: an escalation goes in a list for Step 5 while you build everything that does not depend on it.
+Follow `mattpocock-skills:tdd`: a failing test first, then the code. Pick each test's tier and write it on fakes per `gauntlet:write-tests`. For a bug, reproduce it first and fix at the root cause. Write code that branches by mode per **Decide once**. Commit per **Commit discipline**. At a fork the spec does not settle, apply **Fix or escalate**: an escalation goes in a list for Step 5 while you build everything that does not depend on it.
 
 Done when the repo's tests, lint and typecheck for the touched code pass.
 
