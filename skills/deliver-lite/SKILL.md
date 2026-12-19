@@ -20,7 +20,7 @@ Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md
 
 ## Step 2: Implement
 
-Follow `mattpocock-skills:tdd`: a failing test first, then the code. Pick each test's tier and write it on fakes per `gauntlet:write-tests`. For a bug, reproduce it first and fix at the root cause. When one operation can run in several ways, follow **Decide once**. Commit per **Commit discipline**. At a fork the spec does not settle, apply **Fix or escalate**: an escalation goes in a list for Step 5 while you build everything that does not depend on it.
+Follow `mattpocock-skills:tdd`: a failing test first, then the code. Pick each test's tier and write it on fakes per `gauntlet:write-tests`. For a bug, reproduce it first and fix at the root cause. When an operation has modes, follow **Decide once**. Commit per **Commit discipline**. At a fork the spec does not settle, apply **Fix or escalate**: an escalation goes in a list for Step 5 while you build everything that does not depend on it.
 
 Done when the repo's tests, lint and typecheck for the touched code pass.
 

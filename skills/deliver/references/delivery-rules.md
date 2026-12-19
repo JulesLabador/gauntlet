@@ -75,13 +75,13 @@ While implementing, follow the repo's own `CLAUDE.md`, `AGENTS.md`, `.claude/rul
 
 ## Decide once
 
-When one operation can run in several ways, and the choice depends on a mix of inputs, work the choice out once:
+A **mode** is the way one operation runs when a mix of inputs decides it: a search runs by price limit, by price sort or best first.
 
-- **One function decides.** It takes the inputs and returns a named value from a closed set (a string union or enum, such as `"best_first" | "price_limit" | "price_sort"`). It does no work.
-- **Branch on that name** with an exhaustive switch or a typed lookup table, so that a new way fails the typecheck or a test until it is handled.
-- **Do not work it out again:** do not pass the flags down, or combine the same inputs in another branch or function, to make the same choice.
+- Work the mode out once, in a function that returns its name from a closed set: `"price_limit" | "price_sort" | "best_first"`.
+- Hand on the name in place of the flags it came from.
+- Branch on the name with an exhaustive switch or a typed lookup table, so a new mode fails the typecheck or a test until it is handled.
 
-Not covered: checking a stored field such as `status` or `kind` in different places, each for its own reason; display props, and options the caller sets that do not carry a choice already made; a choice made and used inside one function, where a plain `if` is right; code you only move, unless the spec says to change it. The repo's own rules win where they differ.
+A plain `if` is right for everything else: a stored field (`status`, `kind`) read in several places, each for its own reason; a display prop; a choice made and used inside one function. Moved code keeps its shape unless the spec changes it. The repo's own rule wins where it differs.
 
 ## Mutation check
 
