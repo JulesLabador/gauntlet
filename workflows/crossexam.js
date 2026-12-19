@@ -309,9 +309,9 @@ What to watch for specifically:
 Only report a violation of a project rule when the rule file ACTUALLY states the rule — quote the exact rule sentence and name the rule file in the body. If you cannot quote it, it is not a finding.
 priority: 1 when the rule file records a real past incident as its WHY; otherwise 2.
 
-One BUILT-IN rule applies in every repo and needs no rule file, unless a project rule says otherwise — DECIDE ONCE: when code does different things by mode (a path, a kind, a state), one function picks the mode and returns a named value from a closed set, and one exhaustive switch or lookup table hands off to one handler per mode.
-Report code this diff ADDS that: tests the same condition, or the same combination of flags, in more than one branch or function to choose behavior; takes a true/false parameter whose job is to switch what the function does; compares the same string or enum value in several places to choose behavior; or branches over a closed set of values with nothing that fails when a value has no branch.
-Do not report a condition tested once, a guard clause, or code the diff only moves. In the body, name every place the question is asked (file:line) and the fix: one deciding function, one switch, one handler per mode. priority 2; name the rule as "built-in: decide once".
+One BUILT-IN rule applies in every repo and needs no rule file, unless a project rule says otherwise — DECIDE ONCE: when one operation can run in several ways and the choice depends on a mix of inputs, one function works the choice out and returns a named value from a closed set, and the code branches on that name with an exhaustive switch or a typed lookup table.
+Report only code this diff ADDS that works out the SAME choice again: it passes the flags down, or combines the same inputs, in another branch or function to decide which way the operation runs.
+Do not report: a stored field such as status or kind checked in different places, each for its own reason; display props, or options the caller sets that do not carry a choice already made; a choice made and used inside one function; a guard clause; code the diff only moves. If you are not sure that two places make the same choice, do not report it. In the body, name every place the choice is worked out (file:line) and the fix: one deciding function and one branch on its name. priority 2; name the rule as "built-in: decide once".
 ${CRITICAL}
 
 Follow <finding_format> for every finding:${FINDING_FORMAT}

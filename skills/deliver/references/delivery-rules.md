@@ -75,14 +75,13 @@ While implementing, follow the repo's own `CLAUDE.md`, `AGENTS.md`, `.claude/rul
 
 ## Decide once
 
-When code does different things by mode (a path, a kind, a state), pick the mode in one place and act on it in one place:
+When one operation can run in several ways, and the choice depends on a mix of inputs, work the choice out once:
 
 - **One function decides.** It takes the inputs and returns a named value from a closed set (a string union or enum, such as `"best_first" | "price_limit" | "price_sort"`). It does no work.
-- **One exhaustive switch** (or lookup table) on that value hands off to one handler per mode, written so that a new mode fails the typecheck or a test until it has a handler.
-- **A handler never asks again** which mode it is in. What it needs comes as arguments. Modes that share steps call the same helper.
-- **Not allowed in new code:** the same condition, or the same mix of flags, tested in more than one branch or function; a true/false parameter whose job is to switch what a function does; the same string compared in several places.
+- **Branch on that name** with an exhaustive switch or a typed lookup table, so that a new way fails the typecheck or a test until it is handled.
+- **Do not work it out again:** do not pass the flags down, or combine the same inputs in another branch or function, to make the same choice.
 
-A condition tested once is a plain `if`: the rule starts at the second place the same question is asked. The repo's own rules win where they differ. Code you only move keeps its shape unless the spec says to change it.
+Not covered: checking a stored field such as `status` or `kind` in different places, each for its own reason; display props, and options the caller sets that do not carry a choice already made; a choice made and used inside one function, where a plain `if` is right; code you only move, unless the spec says to change it. The repo's own rules win where they differ.
 
 ## Mutation check
 
