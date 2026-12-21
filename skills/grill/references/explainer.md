@@ -33,6 +33,7 @@ Start from `explainer-template.html` in this folder: copy it to `.context/grill/
 - Mockups of the product use the product's own dark theme where it has one; otherwise the template's `--card`, `--soft` and `--line` colors.
 - Each picture has a one-line `.caption` saying what to notice. Prose carries only what a picture can't.
 - Mockups show real-looking content from the product's domain, never lorem ipsum.
+- **Code is colored.** Any code shown in a page (the explainer, a diagnosis page, a section added to the evidence page) is syntax-colored, never one flat color: keywords, quoted text, function names, regex or number literals, and comments each get their own color. In the template wrap them in the `pre` spans (`k` keyword, `s` string, `c` comment, `w` the wrong line); in a page with no such classes, color the spans inline. Escape the code first, and check one block in a rendered screenshot.
 
 ## Done
 
