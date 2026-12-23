@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Carry one spec from approved to merge-ready without the user watching. The user is pinged for two things only: a decision the spec does not settle, and "ready to merge". Merging is theirs.
 
-Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Decide once, Mutation check, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
+Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Decide once, Shortcuts, Mutation check, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
 
 Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail`, `mattpocock-skills` and `pstack`, which the plugin declares; if one is missing, stop and say which.
 
@@ -54,8 +54,9 @@ Start each implementer as a fresh agent with the Agent tool, pinned per **Implem
 - Every fact you already gathered (file:line) and every decision already settled, including bug mode's root cause.
 - The build and test commands, with build output inside the worktree per **Worktree tripwire** step 5.
 - Forks: where the spec's Decisions answer, follow them. Where an unanswered fork falls under **Fix or escalate**'s escalate list, it builds everything that does not depend on it and reports the question; it never asks the user itself.
+- Shortcuts: it follows **Shortcuts** in the delivery rules, and reports each one it took so this session can ask the user.
 - It starts no agents of its own: no reviewer, no helper. This session reviews its work.
-- Its report, written in full to `<state folder>/implementer-<slice>.md` (`implementer.md` when not split). The first line is `Status: DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` or `NEEDS_CONTEXT`. Then: commits (sha and subject), every judgement call with the four facts of **Report rules**, the exact test and build commands with pass counts, anything not done or not verified, and every process it started and whether it stopped it. Its reply to you is only the status line, the commits and anything not done, under 15 lines.
+- Its report, written in full to `<state folder>/implementer-<slice>.md` (`implementer.md` when not split). The first line is `Status: DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` or `NEEDS_CONTEXT`. Then: commits (sha and subject), every judgement call with the four facts of **Report rules**, `Shortcuts` (each one, or "none"), the exact test and build commands with pass counts, anything not done or not verified, and every process it started and whether it stopped it. Its reply to you is only the status line, the commits, its shortcuts and anything not done, under 15 lines.
 
 Wait for every completion notification; never predict a result. Read each report file and act on its status:
 - `DONE`: verify below.
@@ -71,7 +72,8 @@ When split, first integrate: merge each slice branch into the run branch in turn
 3. **Green.** You reran the build and tests yourself and they pass.
 4. **Commits.** One logical unit per commit, code commits before test commits, and nothing staged outside this task's files.
 5. **Mutation.** Every test that backs a bug fix passes **Mutation check** in the shared rules.
-6. **Logs.** Its judgement calls are in `decisions.md`, its escalations in `questions.md`, its processes in `processes.md`, and anything it left running is stopped per **Cleanup**.
+6. **Shortcuts.** Look for ones the report left out. Replace each with the direct version, or put it to the user per **Shortcuts**.
+7. **Logs.** Its judgement calls are in `decisions.md`, its escalations in `questions.md`, its processes in `processes.md`, and anything it left running is stopped per **Cleanup**.
 
 When a check fails, send the gaps, each with file:line and what the spec expects, to the subagent whose slice owns those files with SendMessage so it keeps its context, then verify again. Three rounds that still fail a check get one **rescue**: stop that implementer and start a fresh one, pinned per **Implementer agents** (high effort), briefed as before plus its report file, the failing checks and what the three rounds tried. If the rescue still fails a check, escalate as "not converging".
 

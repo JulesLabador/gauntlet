@@ -8,7 +8,7 @@ argument-hint: "[--state <folder>] [spec path | what the branch should do]"
 
 Carry a written branch through review to an open PR with CI green. The user is asked only about design decisions. Fixing a verified bug never needs their approval.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Mutation check, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Shortcuts, Mutation check, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
 
 Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js`, the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js`, the skill `gauntlet:pr-review-wait`, and the plugins `ponytail`, `mattpocock-skills` and `pstack`. If one is missing, stop and say which.
 

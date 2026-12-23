@@ -200,7 +200,7 @@ real = the finding is true of the code as it stands. If it is not real, action =
 If it is real, choose action:
 - "fix": a confirmed bug, or the spec or a written repo rule already decides what the code should be
 - "dismiss": the spec explicitly rules it out (quote the line in reason). Never dismiss a real P0 or P1; escalate it instead.
-- "escalate": anything else that is a judgement call, and always for a wire contract change, migration shape, a new dependency, or two reviewers disagreeing. Fill question and 2-4 options, recommended first.
+- "escalate": anything else that is a judgement call, and always for a wire contract change, migration shape, a new dependency, two reviewers disagreeing, or a shortcut: code shaped by what was quick to reuse instead of by what the step does, such as a made-up object passed in only to satisfy a function. For a shortcut the direct version is the recommended option; that it works and is tested is no reason to keep it. Fill question and 2-4 options, recommended first.
 priority: P0 loses data or bypasses auth, P1 wrong result or crash on a reachable path, P2 minor or rare.\nAlso escalate anything the repo's CLAUDE.md or AGENTS.md says an agent must not do on its own.`
   return parallel([
     () => agent(verifyPrompt, { phase: 'Verify', label: `verify ${f.file}:${f.line}`, schema: VERDICT, agentType: 'gauntlet:verifier' }),

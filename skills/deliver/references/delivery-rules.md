@@ -83,6 +83,18 @@ A **mode** is the way one operation runs when a mix of inputs decides it: a sear
 
 A plain `if` is right for everything else: a stored field (`status`, `kind`) read in several places, each for its own reason; a display prop; a choice made and used inside one function. Moved code keeps its shape unless the spec changes it. The repo's own rule wins where it differs.
 
+## Shortcuts
+
+A **shortcut** is code shaped by what was quick to reuse instead of by what the step does: a made-up object passed in only to satisfy a function, a value read by its position in someone else's structure, a cast that hides a mismatch, a copied block, a hard-coded value, a case left unhandled.
+
+1. **Write the direct version first.** Say in one sentence what the step does ("Sabre's answer in, hotel details out"). The code should read like that sentence. When an existing function does that job plus another, split it and call the part you need.
+2. **Surface every shortcut you still want.** The user decides. Queue it in `questions.md` under the heading **Shortcut** the moment you take it, and ask per **Asking the user**: what the step should do, what the shortcut does instead (as a drawing), why you want it, and what the direct version costs. The direct version is the recommended option unless it breaks something, and then name what it breaks.
+3. **Report it.** An implementer lists its shortcuts in its report under `Shortcuts`, or writes `Shortcuts: none`. The final report has a **Shortcuts** group with each one and the user's answer.
+
+"It works and is tested" is no reason to keep one. A reviewer who points at a shortcut is right until the user says otherwise.
+
+Example: picking a hotel needed Sabre's answer translated for a form. The existing function translated it and also wrote it into an itinerary item, so the code built a blank item, filled it, copied the details out and threw it away. Direct version: a translate function that both callers use.
+
 ## Mutation check
 
 A test that backs a fix proves itself this way: revert the fix with a targeted edit (never `git stash`, never a broad `sed`), run the test, then restore the fix. It passes only when the test fails **on its assertion**. A build, import or syntax error proves nothing: correct the revert and run it again. A test that still passes misses the bug: rewrite it.
@@ -100,7 +112,7 @@ The report is a list of every judgement call made, from the first choice of how 
 3. **Why this one**: the actual reason, in one or two plain sentences.
 4. **What it affects going forward**: if this constrains or shapes future work (a new data model, a public API, a migration, a pattern others will copy), say so. If it affects nothing later, say "no downstream impact" so the reader knows it was considered.
 
-Group the report into: **Approach** (the top-level how), **Decisions during implementation**, **Responses to reviews**. End with a short **Open questions / follow-ups** list if any remain. If a decision had real pros and cons on both sides, name the cons you accepted, not just the upside.
+Group the report into: **Approach** (the top-level how), **Shortcuts** (or "none"), **Decisions during implementation**, **Responses to reviews**. End with a short **Open questions / follow-ups** list if any remain. If a decision had real pros and cons on both sides, name the cons you accepted, not just the upside.
 
 ## Watchdog on every Workflow run
 
@@ -121,6 +133,7 @@ Fix without asking when the finding is a confirmed bug, or the spec (Decisions, 
 - a wire contract change (request or response shape, a stream event, a stored payload)
 - migration shape
 - a new dependency
+- a shortcut (see **Shortcuts**)
 - anything the repo's CLAUDE.md or AGENTS.md says an agent must not do on its own
 - dismissing a real P0 or P1
 - two reviewers disagreeing on what the code should do
