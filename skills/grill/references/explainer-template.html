@@ -4,7 +4,7 @@
 <meta name="color-scheme" content="dark">
 <title>TICKET: feature, explained</title>
 <style>
-  :root { color-scheme: dark; --ink:#e7e5e4; --muted:#a8a29e; --line:#3a3633; --soft:#262321; --card:#1c1a18; --bg:#121110; --code:#0c0a09; --good:#4ade80; --bad:#f87171; }
+  :root { color-scheme: dark; --ink:#e7e5e4; --muted:#a8a29e; --line:#3a3633; --soft:#262321; --card:#1c1a18; --bg:#121110; --code:#0c0a09; --good:#4ade80; --bad:#f87171; --pr:#fbbf24; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, "Inter", sans-serif; }
   .wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
@@ -18,6 +18,17 @@
   .sub { color: var(--muted); margin: 0 0 16px; max-width: 860px; }
   .tag { display: inline-block; font-size: 11px; border-radius: 99px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; background: var(--soft); color: var(--muted); font-weight: 500; }
   .tag.d { background: var(--ink); color: var(--bg); }
+  /* shown only when the spec ships as more than one pull request */
+  .prs { border: 2px solid var(--pr); border-radius: 10px; padding: 16px; margin: 16px 0 8px; background: var(--card); scroll-margin-top: 16px; }
+  .prs h2 { margin: 0 0 12px; padding: 0; border: 0; color: var(--pr); font-size: 20px; }
+  .prs ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; list-style: none; margin: 0 0 12px; padding: 0; }
+  .prs li { background: var(--soft); border-radius: 8px; padding: 12px; }
+  .prs li b { display: block; font-size: 14px; margin: 2px 0 6px; }
+  .prs .n { color: var(--pr); font-size: 12px; font-weight: 600; }
+  .prs .m { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .prs p { margin: 0; }
+  .tag.pr { background: var(--pr); color: var(--bg); font-weight: 600; }
+  nav a.pr { color: var(--pr); font-weight: 600; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
@@ -63,6 +74,7 @@
 <div class="wrap">
 <nav>
   <div class="t">TICKET explainer</div>
+  <a class="pr" href="#prs">Ships as 2 pull requests</a>
   <a href="#glance">At a glance</a>
   <a href="#arch"><b>Schema and architecture</b></a>
   <a href="#context">Context</a>
@@ -75,6 +87,16 @@
 <main>
 <h1>Feature name</h1>
 <p class="sub">TICKET · spec <code>.specs/feature.md</code> · decided DATE. One sentence on what this builds and why.</p>
+
+<!-- Only when the spec ships as more than one pull request; with one, delete this panel, its sidebar link and every PR tag. -->
+<section class="prs" id="prs">
+  <h2>This ships as 2 pull requests</h2>
+  <ol>
+    <li><span class="n">PR 1 of 2</span><b>Plain name</b>What a person can do once it is live.<div class="m">Decisions 1, 2 · TICKET · not started</div></li>
+    <li><span class="n">PR 2 of 2</span><b>Plain name</b>What a person can do once it is live.<div class="m">Decisions 3 to 5 · TICKET · not started</div></li>
+  </ol>
+  <p>The thing you first asked for arrives in PR 2, because it needs PR 1. Each goes live when it is merged.</p>
+</section>
 
 <h2 id="glance">At a glance</h2>
 <div class="card">
@@ -115,7 +137,7 @@
 <p class="sub">The facts the decisions rest on.</p>
 <div class="card"><table><tr><th>Case</th><th>Today</th><th>Handled by</th></tr><tr><td>…</td><td>…</td><td>…</td></tr></table></div>
 
-<h2 id="d1">1 · Decision title <span class="tag d">Decision 1</span></h2>
+<h2 id="d1">1 · Decision title <span class="tag d">Decision 1</span> <span class="tag pr">PR 1</span></h2>
 <p class="sub">The decision in one sentence.</p>
 <div class="grid2">
   <div class="card"><div class="before-h">Before</div><svg viewBox="0 0 440 200" width="100%"><!-- before --></svg></div>

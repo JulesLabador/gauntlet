@@ -4,6 +4,19 @@ One self-contained HTML page that teaches a reader the spec's decisions by pictu
 
 Start from `explainer-template.html` in this folder: copy it to `.context/grill/<feature>/explainer.html` and replace its placeholder sections. The page is dark mode: keep its CSS, its dark palette and its two-column layout: a sticky contents sidebar on the left (one link per section), the content on the right, and Before | After panels side by side inside sections. Restyle only the mockup classes (`.frame`, `.list`, `.row`, `.link`, `.toolbar`) to look like the product; the earlier mockups in `.context/grill/<feature>/` show its styling.
 
+## Split into pull requests
+
+When the spec ships as more than one pull request, the reader must know it before reading anything else. A line in **Rollout** or a numbered Decision is not enough.
+
+- **Panel first**: the template's `.prs` panel goes directly under the page title, above **At a glance**, and is the first link in the sidebar. Its heading states the count: "This ships as 4 pull requests".
+- **One card per pull request**, in merge order, each with: "PR 1 of 4" and a plain name; what a person can do once it is live, in their words; its Decision numbers; its ticket and its status (not started, in progress, merged).
+- **Under the cards**, up to three short sentences: which pull request delivers the thing the user first asked for (and why anything comes before it), whether each goes live when merged or waits for the others, and what depends on what.
+- **Tag every Decision section** with its pull request (`<span class="tag pr">PR 2</span>`), and every screen in **What users see**. A Decision that spans several names them all.
+- **One name everywhere**: "PR 2 of 4" in the panel, "PR 2" in the tags, the same words as the spec. Never a bare "part 2" or "phase 2".
+- Groundwork that ships on its own (a rename, a migration) counts as a pull request and gets a card.
+
+When the spec ships as one pull request, delete the panel and the `PR` tags. If a later answer splits or merges the work, update the panel, the tags and the sidebar with it.
+
 ## Sections, in order
 
 1. **At a glance**: one diagram of the whole design (what goes in, the parts, what comes out), with a one-line caption.
@@ -23,7 +36,7 @@ Start from `explainer-template.html` in this folder: copy it to `.context/grill/
    - a `.why` line: the reason from the spec, plus the cost when the decision has one.
    Related decisions may share a section, titled with both numbers.
 6. **What users see**: Before | After mockups of every screen the spec changes, with each new control outlined (`.link.new`). Say which screens look unchanged.
-7. **Rollout**: a timeline of this work and its related tickets, with what each one deletes or depends on.
+7. **Rollout**: a timeline of this work (each pull request by its panel name) and its related tickets, with what each one deletes or depends on.
 8. **Out of scope**: a table of every Out of scope line and where it goes (a ticket, or "not planned").
 
 ## Drawing
@@ -37,4 +50,4 @@ Start from `explainer-template.html` in this folder: copy it to `.context/grill/
 
 ## Done
 
-The explainer is done when every Decision in the spec has a section with a picture and a reason, the Schema and architecture section shows every table the flow touches (or says no stored data changes) and every lane from trigger to result, the UI architecture section shows the whole page and the changed part (or says no UI changes), every screen the spec changes has a Before | After mockup, every Out of scope line is in the table, and the page is open in the browser.
+The explainer is done when a spec that ships as several pull requests has the panel at the top, visible without scrolling, and a `PR` tag on every Decision and screen (check a rendered screenshot), every Decision in the spec has a section with a picture and a reason, the Schema and architecture section shows every table the flow touches (or says no stored data changes) and every lane from trigger to result, the UI architecture section shows the whole page and the changed part (or says no UI changes), every screen the spec changes has a Before | After mockup, every Out of scope line is in the table, and the page is open in the browser.
