@@ -48,3 +48,5 @@ Push (fix what pre-push hooks report; never `--no-verify`) and open the PR with 
 ## Step 6: Report
 
 In chat, in plain words: what changed, each Acceptance item with pass or fail and its proof path, review findings fixed and left, CI state, the PR link. Write the briefing per `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/briefing.md` into the evidence folder, build the page (`python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`) and open `<evidence folder>/index.html`. Ask the open decisions in one AskUserQuestion round.
+
+A change the user asks for after this point is not finished until the evidence page shows it: follow **Feedback after the page exists** in the shared rules.

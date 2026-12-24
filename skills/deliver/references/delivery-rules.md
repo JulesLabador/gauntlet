@@ -95,6 +95,16 @@ A **shortcut** is code shaped by what was quick to reuse instead of by what the 
 
 Example: picking a hotel needed Sabre's answer translated for a form. The existing function translated it and also wrote it into an itinerary item, so the code built a blank item, filled it, copied the details out and threw it away. Direct version: a translate function that both callers use.
 
+## Feedback after the page exists
+
+The evidence page is the user's source of truth for what happened. It stays true until the PR is merged, however late the feedback comes: after the build, the reviews, the final pass or "ready to merge". Every time the user asks for a change, in the same turn that delivers it:
+
+1. **Retake the proof.** Work out every screenshot, API check and video the change makes out of date, not only the ones about the new behavior: a moved button dates every image of that screen. Retake them on the final commit, in a new round folder, and carry over the images that are still true. Remove what no longer holds.
+2. **Say what changed.** Add one `feedback` entry per request to `briefing.json` (see `briefing.md`), and correct every other section the change touches: `summary`, `changes`, `diagrams`, `how_it_works`, `schema`, `decisions`, `risks`, `verified`, `followups`.
+3. **Rebuild and open** the page, and bring the PR body and the spec in line with it.
+
+Report the change as finished only after step 3. Until then, say which proof is still old. A change with nothing to see, such as a rename or a CI fix, needs step 2 only when the user asked for it. Stop the running app after the proof is retaken, not before.
+
 ## Mutation check
 
 A test that backs a fix proves itself this way: revert the fix with a targeted edit (never `git stash`, never a broad `sed`), run the test, then restore the fix. It passes only when the test fails **on its assertion**. A build, import or syntax error proves nothing: correct the revert and run it again. A test that still passes misses the bug: rewrite it.
