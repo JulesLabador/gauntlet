@@ -231,7 +231,7 @@ def build(root: Path, manifest: list[dict], brief: str = "", brief_toc: list[tup
         links, cards = [], []
         for i, e in enumerate(entries, 1):
             anchor, parts = f"g{g}-{i}", Path(e["path"]).parts
-            surface = parts[0] if len(parts) > 1 else ""
+            surface = parts[-2] if len(parts) > 1 else ""
             label = html.escape(e.get("item") or e["path"]) + (f' <span class="surface">{html.escape(surface)}</span>' if surface else "")
             links.append(f'<li><a href="#{anchor}">{label}</a></li>')
             cards.append(card(root, e, anchor, surface))
