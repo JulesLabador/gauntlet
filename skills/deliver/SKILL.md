@@ -9,13 +9,13 @@ disable-model-invocation: true
 
 Carry one spec from approved to merge-ready without the user watching. The user is pinged for two things only: a decision the spec does not settle, and "ready to merge". Merging is theirs.
 
-Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Decide once, Shortcuts, Mutation check, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
+Delivery rules: `references/delivery-rules.md` in this skill's folder (Branch, Commit discipline, Decide once, Shortcuts, Mutation check, Report rules, Ticket status, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
 
 Part of the gauntlet plugin: its workflows are in `${CLAUDE_PLUGIN_ROOT}/workflows/`, and its sibling skills are `gauntlet:e2e`, `gauntlet:review`, `gauntlet:crossexam` and `gauntlet:pr-review-wait`. Also depends on the plugins `ponytail`, `mattpocock-skills` and `pstack`, which the plugin declares; if one is missing, stop and say which.
 
 ## Step 0: Gate and state
 
-Take any `--testers 2` flag off the argument before reading it; Step 2 passes it on. The rest of the argument is the spec path or bug description.
+Move the ticket to In Progress per **Ticket status** in the shared rules. Take any `--testers 2` flag off the argument before reading it; Step 2 passes it on. The rest of the argument is the spec path or bug description.
 
 1. **Text instead of a spec path:** if the argument is not an existing file, decide from its wording what it is. It is a bug when it describes existing behaviour that is wrong: an error, a crash, a wrong result, or "X happens instead of Y". If it asks for something new or changed on purpose, it is a feature: **stop** and say to run `/gauntlet:grill` first to settle its design. If it is unclear, ask once. For a bug, read the code it points at, then write `.specs/<slug>.md` yourself with `## Bug` (repro steps, expected vs actual), `## Decisions` (only what the report states), `## Acceptance` (the repro, tagged with its surface, plus any check the report implies) and `## Out of scope`. Show it in one AskUserQuestion (approve / edit / "not a bug") while the user is still at the keyboard, then continue with that file as the spec.
 2. Read the spec. It must have `## Decisions`, `## Acceptance` and `## Out of scope`, and every Acceptance item must start with a surface tag in brackets naming where to test it, e.g. `[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`. If a spec file you were given is missing any of these, **stop** and name what is missing; do not fill gaps in a spec the user wrote.
@@ -97,7 +97,7 @@ Ping "ready to merge" only when all of these hold; otherwise escalate what is mi
 - `processes.md` has no line still marked `running`, and the **Cleanup** check finds nothing this run left behind.
 - The final `gauntlet:e2e` run returned done: every Acceptance item passed live with checked proof, and each UI surface has a walkthrough video (`qa.md`).
 
-Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section built from `qa.md`: one line per Acceptance item with its result, what its file shows, and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, and send a PushNotification: "<feature>: PR #<n> ready to merge".
+Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section built from `qa.md`: one line per Acceptance item with its result, what its file shows, and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, move the ticket to In Review per **Ticket status**, and send a PushNotification: "<feature>: PR #<n> ready to merge".
 
 **Late feedback.** When the user asks for a change after this point, follow **Late feedback** in the shared rules.
 

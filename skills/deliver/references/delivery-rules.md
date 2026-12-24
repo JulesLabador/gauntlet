@@ -1,6 +1,6 @@
 # Delivery rules
 
-Used by the `deliver`, `e2e` and `review` skills.
+Used by the `deliver`, `deliver-lite`, `e2e`, `review`, `grill`, `grill-lite` and `fix` skills.
 
 ## Worktree tripwire
 
@@ -94,6 +94,15 @@ A **shortcut** is code shaped by what was quick to reuse instead of by what the 
 "It works and is tested" is no reason to keep one. A reviewer who points at a shortcut is right until the user says otherwise.
 
 Example: picking a hotel needed Sabre's answer translated for a form. The existing function translated it and also wrote it into an itinerary item, so the code built a blank item, filled it, copied the details out and threw it away. Direct version: a translate function that both callers use.
+
+## Ticket status
+
+The **ticket** is the tracker issue this work delivers: the one the user named or linked, else the id in the branch name, the spec or the PR title (`[ANA-1234]`). Work with no ticket skips this section. Move the ticket with the tracker's own tools (Linear: `UpdateIssue`) to the team's state of that name, or its nearest one.
+
+- **In Progress**: the session's first action, when the ticket sits in a backlog or to-do state.
+- **In Review**: the last action before telling the user the PR is ready, once the PR is out of draft, CI is green and no question waits on the user. Until all three hold it stays In Progress.
+
+A move that fails (no tracker tool, no such state) goes in the report as one line.
 
 ## Late feedback
 

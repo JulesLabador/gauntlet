@@ -4,6 +4,8 @@ description: Take a bug report, find its root cause, show the diagnosis and prop
 ---
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
+Given a ticket, move it to In Progress per **Ticket status** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` before step 1.
+
 Diagnose first, change nothing. This skill writes no fix: it ends with a spec that `/gauntlet:deliver-lite` or `/gauntlet:deliver` implements.
 
 If the text asks for something new or changed on purpose rather than describing wrong existing behaviour, it is a feature: stop and say to run `/gauntlet:grill-lite` or `/gauntlet:grill`.

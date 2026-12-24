@@ -4,6 +4,8 @@ description: Up to three rounds of questions on a small change, then a tight .sp
 ---
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
+Given a ticket, move it to In Progress per **Ticket status** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` before step 1.
+
 For small changes where the full `/gauntlet:grill` interview costs more than the change, but one round leaves the spec loose.
 
 1. Read the code the change touches, so every question names a real fork in this codebase. List the open forks: places where the code, the repo's rules and its existing conventions leave two reasonable answers. Everything they already decide becomes a Decision with that reason, not a question.

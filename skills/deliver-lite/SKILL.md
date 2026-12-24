@@ -10,9 +10,11 @@ disable-model-invocation: true
 
 `/gauntlet:deliver` for small changes: every stage runs **once**. No loops, no state folder, no final pass. When a stage finds more than one pass can settle, say so in the report and suggest `/gauntlet:deliver` or `/gauntlet:review`.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Decide once, Shortcuts, Cleanup, Fix or escalate). Uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js` and the skill `gauntlet:pr-review-wait`.
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Decide once, Shortcuts, Ticket status, Cleanup, Fix or escalate). Uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js` and the skill `gauntlet:pr-review-wait`.
 
 ## Step 1: Spec and branch
+
+First move the ticket to In Progress per **Ticket status** in the shared rules.
 
 1. **Spec.** If the argument is a file with `## Decisions`, `## Acceptance` and `## Out of scope`, use it. If it is text, read the code it points at and write `.specs/<slug>.md` in the format of step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md` (with `## Bug` for a bug). Show it in one AskUserQuestion (approve / edit / use `/gauntlet:grill-lite` first) and continue with the approved file.
 2. **Branch** per **Branch** in the shared rules, from a fresh `origin/main`. In a worktree (the first paragraph of **Worktree tripwire** says how to tell), `git switch -c`. Otherwise enter a worktree with `EnterWorktree`, the branch name as `name`, so the checkout other sessions use stays untouched.
@@ -47,6 +49,6 @@ Push (fix what pre-push hooks report; never `--no-verify`) and open the PR with 
 
 ## Step 6: Report
 
-In chat, in plain words: what changed, each Acceptance item with pass or fail and its proof path, review findings fixed and left, CI state, the PR link. Write the briefing per `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/briefing.md` into the evidence folder, build the page (`python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`) and open `<evidence folder>/index.html`. Ask the open decisions in one AskUserQuestion round.
+In chat, in plain words: what changed, each Acceptance item with pass or fail and its proof path, review findings fixed and left, CI state, the PR link. Write the briefing per `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/briefing.md` into the evidence folder, build the page (`python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`) and open `<evidence folder>/index.html`. Ask the open decisions in one AskUserQuestion round; with none open, move the ticket to In Review per **Ticket status**.
 
 When the user asks for a change after this point, follow **Late feedback** in the shared rules.

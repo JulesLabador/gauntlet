@@ -4,6 +4,8 @@ description: Grill a plan with Matt Pocock's grilling skill, then write the .spe
 ---
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
+Given a ticket, move it to In Progress per **Ticket status** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` before step 1.
+
 
 1. Call the Skill tool with `mattpocock-skills:grilling` (the full name, never bare "grilling") and follow it, with three overrides:
    - **Ask** each round through AskUserQuestion (`mcp__conductor__AskUserQuestion` in Conductor), the recommended option first, instead of a prose list.

@@ -8,7 +8,7 @@ argument-hint: "[--state <folder>] [spec path | what the branch should do]"
 
 Carry a written branch through review to an open PR with CI green. The user is asked only about design decisions. Fixing a verified bug never needs their approval.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Shortcuts, Mutation check, Report rules, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Branch, Commit discipline, Shortcuts, Mutation check, Report rules, Ticket status, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
 
 Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.js`, the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/crossexam.js`, the skill `gauntlet:pr-review-wait`, and the plugins `ponytail`, `mattpocock-skills` and `pstack`. If one is missing, stop and say which.
 
@@ -16,7 +16,7 @@ Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/
 
 **Called by /deliver** (`--state <folder>` given): the branch, commits, spec and state folder already exist. Use them and go to Step 1.
 
-**Otherwise:**
+**Otherwise:** first move the ticket to In Progress per **Ticket status** in the shared rules.
 1. **Branch.** On the default branch, create one per **Branch** in the shared rules. In a Conductor workspace or other worktree, `git switch -c` (it carries uncommitted work along). Otherwise never switch the checkout you started in, since other sessions may be working there: if it has uncommitted changes, ask in one AskUserQuestion which files belong to this delivery; then run the sweep and enter a worktree per **Worktree tripwire**, and copy those files in from the main checkout. The main checkout's copies stay as they are.
 2. **Commit.** Commit every uncommitted change in `git status --porcelain`, staged by explicit path (never `git add -A` / `commit -a`), split per **Commit discipline**.
 3. **Spec.** Use, in order: the argument if it is a file; a `.specs/*.md` file the branch adds or changes (`git diff --name-only origin/main...HEAD -- .specs`); otherwise the argument text plus the branch's commit messages (`git log origin/main..HEAD --format='%s%n%b'`). Pass the path or that text as `spec`.
@@ -57,4 +57,4 @@ First run the **Cleanup** stop and check for anything this skill started (test r
 
 **Called by /deliver:** return to it; /deliver writes the report.
 
-**Otherwise:** report in chat per **Report rules**, in plain words: what was fixed, what was dismissed and why, open questions, CI state, and any loop that hit the 5-round cap. Then send a PushNotification: "<branch>: PR #<n> reviewed — <N> fixed, <M> questions".
+**Otherwise:** report in chat per **Report rules**, in plain words: what was fixed, what was dismissed and why, open questions, CI state, and any loop that hit the 5-round cap. Move the ticket to In Review per **Ticket status**. Then send a PushNotification: "<branch>: PR #<n> reviewed — <N> fixed, <M> questions".
