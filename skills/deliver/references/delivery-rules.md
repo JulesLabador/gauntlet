@@ -95,15 +95,16 @@ A **shortcut** is code shaped by what was quick to reuse instead of by what the 
 
 Example: picking a hotel needed Sabre's answer translated for a form. The existing function translated it and also wrote it into an itinerary item, so the code built a blank item, filled it, copied the details out and threw it away. Direct version: a translate function that both callers use.
 
-## Feedback after the page exists
+## Late feedback
 
-The evidence page is the user's source of truth for what happened. It stays true until the PR is merged, however late the feedback comes: after the build, the reviews, the final pass or "ready to merge". Every time the user asks for a change, in the same turn that delivers it:
+**Late feedback** is a change the user asks for once the evidence page exists, up to the merge. The page is their source of truth for what happened, so the change is delivered when the page shows it. Proof is **stale** when the final commit would no longer produce it: a moved button makes every image of that screen stale, whatever the image was taken to prove.
 
-1. **Retake the proof.** Work out every screenshot, API check and video the change makes out of date, not only the ones about the new behavior: a moved button dates every image of that screen. Retake them on the final commit, in a new round folder, and carry over the images that are still true. Remove what no longer holds.
-2. **Say what changed.** Add one `feedback` entry per request to `briefing.json` (see `briefing.md`), and correct every other section the change touches: `summary`, `changes`, `diagrams`, `how_it_works`, `schema`, `decisions`, `risks`, `verified`, `followups`.
-3. **Rebuild and open** the page, and bring the PR body and the spec in line with it.
+1. **Sort the proof.** Mark every image, API check and video on the page current or stale. Done when each one is marked.
+2. **Retake the stale proof** on the final commit into a new round folder, with the app still running, and copy the current proof in beside it. Done when nothing on the page is stale.
+3. **Update `briefing.json`.** Add one `feedback` entry per request and correct every section the change touches. Done when each request has its entry and every line is true of the final commit.
+4. **Publish.** Rebuild and open the page, bring the PR body and the spec in line with it, then stop the app per **Cleanup**.
 
-Report the change as finished only after step 3. Until then, say which proof is still old. A change with nothing to see, such as a rename or a CI fix, needs step 2 only when the user asked for it. Stop the running app after the proof is retaken, not before.
+Until step 4 is done, every report to the user names the proof that is still stale.
 
 ## Mutation check
 

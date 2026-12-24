@@ -58,5 +58,3 @@ First run the **Cleanup** stop and check for anything this skill started (test r
 **Called by /deliver:** return to it; /deliver writes the report.
 
 **Otherwise:** report in chat per **Report rules**, in plain words: what was fixed, what was dismissed and why, open questions, CI state, and any loop that hit the 5-round cap. Then send a PushNotification: "<branch>: PR #<n> reviewed — <N> fixed, <M> questions".
-
-When the branch has an evidence page and the user asks for a change, follow **Feedback after the page exists** in the shared rules.

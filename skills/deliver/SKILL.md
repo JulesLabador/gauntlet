@@ -99,6 +99,6 @@ Ping "ready to merge" only when all of these hold; otherwise escalate what is mi
 
 Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section built from `qa.md`: one line per Acceptance item with its result, what its file shows, and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, and send a PushNotification: "<feature>: PR #<n> ready to merge".
 
-**Later feedback.** A change the user asks for after this point is not finished until the evidence page shows it: follow **Feedback after the page exists** in the shared rules.
+**Late feedback.** When the user asks for a change after this point, follow **Late feedback** in the shared rules.
 
 **Briefing.** Every run ends with one, ready or not (an escalation stop too): write `<evidence folder>/briefing.json` per `${CLAUDE_SKILL_DIR}/references/briefing.md`, rebuild the evidence page (`python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`) so the briefing sits above the evidence, and open it: `open "<evidence folder>/index.html"`. Never only say that the evidence is ready. If the session runs in a worktree you entered, delete its `.build-output/` folder, then exit it with `action: "keep"`. If the user merges in this session, finish **Cleanup** step 6 then: remove the worktree and branch, and delete every simulator this run created.

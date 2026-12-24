@@ -8,7 +8,7 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 |---|---|---|
 | `summary` | string | Two or three sentences: what the change does for the user. |
 | `status` | `[{label, value}]` | One pill each for the PR, the ticket, live QA, CI and merge readiness. State them as they are: "CI: not run" rather than leaving the pill out. |
-| `feedback` | `[{date, asked, changed, proof}]` | Everything the user asked for after the page first existed, newest first; shown at the top as "Changed after your feedback". `asked` is their request in one plain line, `changed` is what the product does now and what it did before, `proof` lists the headings of the images that show it. Leave the key out until there is feedback. See **Feedback after the page exists** in `delivery-rules.md`. |
+| `feedback` | `[{date, asked, changed, proof}]` | One entry per **Late feedback** request (`delivery-rules.md`), newest first. `asked`: the request in one plain line. `changed`: what the product does now, then what it did before. `proof`: the headings of the images that show it. |
 | `actions` | `[{when, title, text}]` | Every step only the user can take, in the order they need doing: fix a blocker, set secrets, apply for access, run a migration, merge. `when` is a short tag such as "Now", "Before release" or "Merge". |
 | `changes` | `[{title, text}]` | What changed for the people using the product, two to six tiles. |
 | `diagrams` | `[{title, caption, before, after}]` | One before-and-after data-flow diagram per flow or boundary the change moves: services as lanes, numbered arrows for what moves between them, and where data is stored. No cap; shown above `how_it_works`. See **Diagrams** below. |
@@ -68,7 +68,6 @@ Read the columns from the migration and the schema file on the branch, never fro
 ## Done
 
 The briefing is done when:
-- every change the user asked for after the page first existed has a `feedback` entry;
 - every step only the user can take is in `actions`;
 - every Acceptance item is covered by a line in `verified` or `not_verified` (one line may cover several), and both read as what a person can do or see, with checks that have no screen in `also_checked`;
 - `diagrams` holds a before-and-after data flow between services for the change's main flow and for each other trigger or boundary the change moves, with every service as a lane and every store's writes shown;
