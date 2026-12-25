@@ -222,7 +222,7 @@ const DISCOVER_SCHEMA = {
     target_label: { type: 'string', description: 'human label for the target, e.g. "PR base...HEAD" or "uncommitted"' },
     files: { type: 'array', items: { type: 'string' }, description: 'changed file paths' },
     stat: { type: 'string', description: 'short diff --stat summary (files, +/- lines)' },
-    convention_paths: { type: 'array', items: { type: 'string' }, description: 'paths (not contents) of CLAUDE.md/AGENTS.md/.claude/rules/*.md relevant to changed files' },
+    convention_paths: { type: 'array', items: { type: 'string' }, description: 'paths (not contents) of CLAUDE.md/AGENTS.md/.claude/rules/*.md relevant to changed files, plus $HOME/.claude/rules/*.md' },
     pr_context: { type: 'string', description: 'PR title + body for the reviewed branch when one exists (best-effort via gh pr view); empty string otherwise' },
     at_head: { type: 'boolean', description: 'true when the reviewed code is the current checkout (the target ends at HEAD or is uncommitted)' },
     pstack_dir: { type: 'string', description: 'absolute path of the newest installed pstack plugin version directory; empty string when not installed' },
@@ -249,7 +249,7 @@ Map it to a git diff command (use the \`${GIT}\` prefix shown above):
 Run ONLY git commands (and \`${GIT} ls-files\` for untracked). Get the file list and \`${GIT} diff --stat\` summary. The git_cmd you return MUST include the \`${GIT}\` prefix so downstream agents reproduce the same diff. If the diff is empty, set empty=true.
 Also run \`${GIT} status --porcelain\` and set working_tree_dirty=true if it prints ANY line (uncommitted or untracked changes exist), false otherwise or on error. This lets the caller hint when a branch/range target is empty but there are unreviewed local changes.
 Also set at_head: true for the uncommitted ("") target, a branch target and "last N commits"; for an "<a>...<b>" target, true ONLY if \`${GIT} rev-parse <b>\` equals \`${GIT} rev-parse HEAD\`; for a single-SHA target, true ONLY if \`${GIT} rev-parse <sha>\` equals \`${GIT} rev-parse HEAD\`; otherwise false.
-Then, using Glob (no Read), collect convention-file paths: for each changed file, walk UP from its directory to the repo root and at every level glob CLAUDE.md, AGENTS.md, and .claude/rules/*.md (e.g. a change in backend/src/services/foo.py must surface backend/.claude/rules/*.md and backend/CLAUDE.md, not just root files). Return the deduplicated union as convention_paths. Do NOT read file contents.
+Then, using Glob (no Read), collect convention-file paths: for each changed file, walk UP from its directory to the repo root and at every level glob CLAUDE.md, AGENTS.md, and .claude/rules/*.md (e.g. a change in backend/src/services/foo.py must surface backend/.claude/rules/*.md and backend/CLAUDE.md, not just root files). Add the user's own rules, which apply in every repo: glob $HOME/.claude/rules/*.md. Return the deduplicated union as convention_paths. Do NOT read file contents.
 Also gather PR context, best-effort: when the target's right side is the current HEAD (the uncommitted "" target, a branch target, or "last N commits"), run \`gh pr view --json title,body\` from the repo directory. On success set pr_context to "<title>\\n\\n<body>", truncated to ~3000 chars. On ANY error (no PR for the branch, gh not installed/authed) set pr_context to "" and move on — never fail discovery over this. For SHA and <a>...<b> targets set pr_context to "".
 Also locate the pstack and mattpocock-skills plugins with these two read-only calls, returning each printed path (without the trailing slash) as pstack_dir and matt_dir, or "" when one prints nothing: \`/bin/ls -dt "$HOME"/.claude/plugins/cache/cursor-plugins/pstack/*/ 2>/dev/null | head -1\` and \`/bin/ls -dt "$HOME"/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/ 2>/dev/null | head -1\`.
 Tool restriction: Bash (git only, plus \`gh pr view\` and the \`ls\` calls above), Glob, Grep. Do NOT run Python/node.`,
@@ -298,7 +298,7 @@ ${filesBlock}
 
 Steps:
 1. Read EVERY convention file in this list IN FULL — this is your rulebook, not optional context: ${convBlock}
-   A file with a \`paths:\` frontmatter glob applies only to changed files matching that glob, read from the directory that holds its .claude/ folder (\`src/**\` in backend/.claude/rules/ means backend/src/**); unscoped files apply to everything under their directory.
+   A file with a \`paths:\` frontmatter glob applies only to changed files matching that glob, read from the directory that holds its .claude/ folder (\`src/**\` in backend/.claude/rules/ means backend/src/**); unscoped files apply to everything under their directory. A file in the user's home ~/.claude/rules/ applies to the whole repo, its \`paths:\` glob read from the repo root.
 2. From each file, extract the explicit, checkable rules (anything phrased as always/never/must, a wrong-vs-right pair, a named anti-pattern).
 3. Walk the diff hunk by hunk against every applicable rule.
 
