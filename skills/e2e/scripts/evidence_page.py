@@ -24,7 +24,14 @@ the proof. Keys, each optional except "summary":
   "schema": [{"table", "change", "purpose", "columns": [{"name", "type", "null", "note", "change"}], "rules": [str]}]
                                            every table the change adds, alters or drops; "change" is new|changed|dropped on
                                            the table and new|changed|dropped on a column of a changed table,
-  "for_developers": [{"title", "text"}]    patterns to copy, new reusable pieces, changed contracts,
+  "for_developers": [{"title", "text", "files", "attention", "diagrams", "code"}]
+                                           one card per thing an engineer must know. "text": one or two sentences;
+                                           `backticks` color code and file names. "files": [path] shown as chips.
+                                           "attention": the one thing to watch out for, shown as an amber strip.
+                                           "diagrams": up to three of {"kind": "flow", "title", "nodes": [{"label", "sub",
+                                           "mark": new|changed|old}]}, {"kind": "table", "title", "head": [str],
+                                           "rows": [[str]], "highlight": [row index]} or {"kind": "svg", "svg"}.
+                                           "code": {"lang": sql|ts, "title", "text"}, shown syntax-colored.
   "risks": [{"title", "text"}]             overlapping branches, platform limits, known rough edges,
   "decisions": [{"decision", "why"}],
   "verified": [str]                        what a person can now do or see, in their words, a few lines,
@@ -120,6 +127,73 @@ def esc(value) -> str:
     return html.escape(str(value))
 
 
+import re
+
+CODE_WORDS = {
+    "sql": "select from join on where order by desc asc limit and or as group having insert update delete null not in is",
+    "ts": "const let function return if else export import from type interface async await null true false new throw",
+}
+
+
+def rich(text) -> str:
+    def code(m):
+        inner = m.group(1)
+        cls = "f" if "/" in inner or re.search(r"\.(ts|tsx|md|cjs|json|py|prisma)$", inner) else "c"
+        return f'<code class="{cls}">{inner}</code>'
+    return re.sub(r"`([^`]+)`", code, esc(text))
+
+
+def code_block(x: dict) -> str:
+    words = set(CODE_WORDS.get(x.get("lang", ""), "").split())
+    def paint(m):
+        t = m.group(0)
+        if t.startswith(("--", "//")):
+            return f'<span class="cm">{esc(t)}</span>'
+        if t[0] in "'\"":
+            return f'<span class="s">{esc(t)}</span>'
+        if t[0].isdigit():
+            return f'<span class="n">{esc(t)}</span>'
+        return f'<span class="k">{esc(t)}</span>' if t.lower() in words else esc(t)
+    body = re.sub(r"(--|//)[^\n]*|'[^'\n]*'|\"[^\"\n]*\"|\b\d[\d.]*\b|[A-Za-z_][A-Za-z_0-9]*|[^\w\s]|\s+", paint, x["text"])
+    cap = f'<p class="dcap">{rich(x["title"])}</p>' if x.get("title") else ""
+    return f'<div class="dd">{cap}<pre class="code">{body}</pre></div>'
+
+
+def dev_diagram(x: dict) -> str:
+    cap = f'<p class="dcap">{rich(x["title"])}</p>' if x.get("title") else ""
+    kind = x.get("kind", "svg")
+    if kind == "flow":
+        nodes = [
+            f'<div class="node {esc(n.get("mark", ""))}"><b>{rich(n["label"])}</b>'
+            + (f'<span>{rich(n["sub"])}</span>' if n.get("sub") else "")
+            + (f'<i>{esc(n["mark"])}</i>' if n.get("mark") else "")
+            + "</div>"
+            for n in x["nodes"]
+        ]
+        body = f'<div class="flowd">{"<div class=\"arrow\">→</div>".join(nodes)}</div>'
+    elif kind == "table":
+        head = "".join(f"<th>{rich(h)}</th>" for h in x.get("head", []))
+        rows = "".join(
+            f'<tr class="{"hot" if i in x.get("highlight", []) else ""}">' + "".join(f"<td>{rich(c)}</td>" for c in r) + "</tr>"
+            for i, r in enumerate(x["rows"])
+        )
+        body = f'<table class="dt">{f"<thead><tr>{head}</tr></thead>" if head else ""}<tbody>{rows}</tbody></table>'
+    else:
+        body = x["svg"]
+    return f'<div class="dd">{cap}{body}</div>'
+
+
+def dev_card(x: dict) -> str:
+    files = "".join(f'<code class="f chip">{esc(f)}</code>' for f in x.get("files", []))
+    attention = f'<p class="attn"><b>Watch out</b> {rich(x["attention"])}</p>' if x.get("attention") else ""
+    diagrams = "".join(dev_diagram(d) for d in (x.get("diagrams") or [])[:3])
+    code = code_block(x["code"]) if x.get("code") else ""
+    return (
+        f'<div class="dev"><h3>{esc(x["title"])}</h3><p class="lead">{rich(x.get("text", ""))}</p>'
+        f'{f"<div class=\"files\">{files}</div>" if files else ""}{attention}{diagrams}{code}</div>'
+    )
+
+
 def diagram(x: dict) -> str:
     if x.get("before") or x.get("after"):
         body = (
@@ -212,7 +286,7 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
     steps = items("how_it_works", lambda x: f"<li>{esc(x)}</li>")
     out += section("How it works", pictures + (f"<ol class='flow'>{steps}</ol>" if steps else ""))
     out += section("Database schema", schema_map(data.get("schema_map") or {}) + items("schema", schema_table))
-    out += section("For developers", items("for_developers", lambda x: f'<div class="row"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
+    out += section("For developers", items("for_developers", dev_card))
     out += section("Risks to watch", items("risks", lambda x: f'<div class="row risk"><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'))
     rows = items("decisions", lambda x: f'<tr><td>{esc(x["decision"])}</td><td>{esc(x.get("why", ""))}</td></tr>')
     out += section("Decisions", f"<table>{rows}</table>" if rows else "")
@@ -273,6 +347,16 @@ figure rect{fill:none;stroke:var(--mark);stroke-width:4;vector-effect:non-scalin
 figure text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:system-ui,sans-serif}
 .diagram{background:var(--card);border-radius:12px;padding:14px 16px;margin:0 0 12px}.diagram svg{display:block;width:100%;height:auto;color:var(--fg);font:13px system-ui,sans-serif}.diagram .cap{color:var(--muted);margin:8px 0 0}.risk{border-left:3px solid var(--mark)}
 ol{margin:12px 0 0;padding-left:24px}li{margin:2px 0}li::marker{color:var(--mark);font-weight:700}
+.dev{background:var(--card);border-radius:12px;padding:16px 18px;margin:0 0 12px}.dev h3{font-size:16px;margin:0 0 6px}.dev .lead{margin:0;max-width:78ch}
+code.c,code.f{font:13px ui-monospace,monospace;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--fg) 9%,transparent)}code.c{color:#b4690e}code.f{color:#0b6bcb}
+@media (prefers-color-scheme:dark){code.c{color:#f0b46a}code.f{color:#7cc4ff}.code .k{color:#c792ea}.code .s{color:#a5d6a7}.code .n{color:#f0b46a}}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.chip{padding:3px 8px!important}
+.attn{margin:12px 0 0!important;padding:8px 12px;border-left:3px solid #d9930d;background:color-mix(in srgb,#d9930d 14%,transparent);border-radius:0 8px 8px 0}.attn b{color:#d9930d;text-transform:uppercase;font-size:12px;margin-right:6px}
+.dd{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.dcap code,.dt th code{text-transform:none}.dcap{margin:0 0 10px!important;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+.flowd{display:flex;align-items:stretch;gap:6px}.node{flex:1 1 0;min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);display:flex;flex-direction:column;gap:3px;font-size:14px}.node span{color:var(--muted);font-size:13px}.node i{font:700 10px system-ui;text-transform:uppercase;font-style:normal;color:var(--ok)}.node.new,.node.changed{border:2px solid var(--ok)}.node.old i{color:var(--mark)}.node.old{border-style:dashed}
+.arrow{align-self:center;color:var(--muted);font-size:18px}
+.dt th{text-align:left;font-size:12px;text-transform:uppercase;color:var(--muted);padding:0 12px 6px 0}.dt td{padding:7px 12px 7px 0;font-weight:400!important;width:auto!important}.dt td:first-child{width:auto}.dt tr.hot td{background:color-mix(in srgb,var(--ok) 13%,transparent)}.dt tr.hot td:first-child{box-shadow:inset 3px 0 0 var(--ok);padding-left:10px}
+pre.code{margin:0;font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.code .k{color:#8a3fc7;font-weight:600}.code .s{color:#1f7a3a}.code .n{color:#b4690e}.code .cm{color:var(--muted)}
 .summary{font-size:17px;margin:16px 0 12px}.pills{display:flex;flex-wrap:wrap;gap:8px}.pill{background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px}
 .brief h3{margin:0 0 4px;font-size:15px}.brief p{margin:0}.row{display:flex;gap:12px;background:var(--card);border-radius:12px;padding:14px 16px;margin:0 0 10px}
 .when{flex-shrink:0;font-size:12px;font-weight:700;color:var(--mark);min-width:96px;padding-top:2px}

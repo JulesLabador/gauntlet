@@ -16,7 +16,7 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 | `how_it_works` | `[string]` | The change traced end to end, one step per entry: what the user does, what each part of the system then does, where data is stored, and what the user sees. This is how the reader learns how the change works. Write the real path, including the checks and the failure behaviour. |
 | `schema_map` | `{caption, areas: [{name, tables}]}` | Every table in the database, grouped by area, with the tables this change adds, alters or drops highlighted. Required whenever `schema` is. See **Schema** below. |
 | `schema` | `[{table, change, purpose, columns, rules}]` | Every table the change adds, alters or drops, column by column. Required whenever the diff has a migration. See **Schema** below. |
-| `for_developers` | `[{title, text}]` | What an engineer touching this code next must know: the new pattern to copy (and the old one it replaces), new routes, helpers or components others will reuse, and every changed contract, URL format, schema or config. Name the file or function here; this section is for the person who writes the next change. |
+| `for_developers` | `[{title, text, files, attention, diagrams, code}]` | One card per thing an engineer touching this code next must know: the new pattern to copy (and the old one it replaces), new routes, helpers or components others will reuse, and every changed contract, URL format, schema or config. See **For developers** below. |
 | `risks` | `[{title, text}]` | What could bite after merge: overlap with other open branches or PRs touching the same files (name them), browser, OS or platform limits, behaviour that ships knowingly imperfect, and anything that needs watching in production. Say who or what it affects and the mitigation. |
 | `decisions` | `[{decision, why}]` | Every decision that shapes behaviour, especially the ones the user made. Leave out internal mechanics. |
 | `verified` | `[string]` | What a person can now do or see, proven working. See **Verified, and not** below. |
@@ -25,6 +25,27 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 | `not_verified` | `[string]` | What a person could still run into that nobody saw working. See **Verified, and not** below. |
 | `followups` | `[{title, text, ticket, url}]` | Work left for later, and costs that were accepted. `ticket` is the tracker id the work is filed as (for example "ROM-2172") and `url` links to it; look up or file the ticket before writing the entry. An entry without `ticket` is marked "No ticket" on the page. Shown right under `actions`. |
 | `links` | `[{label, url}]` | The PR, the ticket, and any spec or doc the reader needs. Shown as a row right under the status pills, with the walkthrough videos from each surface's newest round added automatically. |
+
+## For developers
+
+Write each card for an engineer who has never seen this part of the system: they scan the page, they do not read it. A card is one idea, shown, with a little text.
+
+| Key | What goes in it |
+| --- | --- |
+| `title` | The idea in a few words: "How a rate's total is decided", not "The reader". |
+| `text` | One or two sentences. Say what each named thing is the first time it appears ("Sabre is the supplier we get hotel prices from"). Put every function, field, column and file name in `backticks`; the page colors them. |
+| `files` | The paths to open, as a list. They show as chips, so keep paths out of `text`. |
+| `attention` | The one thing that will bite the next person, in a sentence. Shown as an amber "Watch out" strip. Leave it out when nothing will. |
+| `diagrams` | One to three per card. Anything with a sequence, a rule or a list of fields goes here, not in `text`. |
+| `code` | `{lang, title, text}`: a command or query to run, `lang` `sql` or `ts`. |
+
+Diagram kinds:
+
+- `{"kind": "flow", "title", "nodes": [{"label", "sub", "mark"}]}`: boxes joined by arrows, five or fewer, for where something happens or how data moves. `mark` is `new`, `changed` or `old`.
+- `{"kind": "table", "title", "head": [..], "rows": [[..]], "highlight": [row index]}`: for a rule decided top to bottom ("first row that matches wins"), a list of changed fields, or real rows from the database. `highlight` marks the rows that are new or that matter most.
+- `{"kind": "svg", "svg"}`: a drawn diagram, when neither fits.
+
+A card whose `text` runs past two sentences is carrying a diagram: move the sequence, rule or list into one.
 
 ## Verified, and not
 
@@ -50,7 +71,7 @@ Draw one per flow the change adds or moves: the main flow, and each other trigge
 
 Build each panel with `python3 ${CLAUDE_PLUGIN_ROOT}/skills/deliver/scripts/sequence_svg.py`: give it `{"lanes": [...], "steps": [{"from", "to", "label", "tone"}], "rows": N}` on stdin and it prints the `<svg>` string. Give both panels the same `rows` (the larger step count) so they line up. Keep to six lanes or fewer and about five words per label; split a flow that needs more.
 
-**Say how to check it.** For every claim a diagram makes about where data lives ("bytes go to object storage, not the database"), put one `for_developers` entry titled "Where the data lives, and how to check it": the services, what each store holds, and a command the reader can run to see it (the column types of the tables involved, and for one real record the size of its database row beside the size of its stored object). Run the command yourself during the final pass and put its result in the entry; if you could not run it for one path, say so there and in `not_verified`.
+**Say how to check it.** For every claim a diagram makes about where data lives ("bytes go to object storage, not the database"), put one `for_developers` entry titled "Where the data lives, and how to check it": a `flow` diagram of the services and stores, a `table` of what each store holds, and in `code` a command the reader can run to see it (the column types of the tables involved, and for one real record the size of its database row beside the size of its stored object). Run the command yourself during the final pass and put its result in the entry as a `table` diagram; if you could not run it for one path, say so there and in `not_verified`.
 
 A panel you draw by hand (a boundary map) is an inline `<svg>` string with a `viewBox`, no fixed width or height, and no scripts or external references. The page scales each panel to half the content width, so draw it narrower than wide or keep the labels large, and give both panels the same `viewBox` so their boxes line up. Use the page's colour tokens so it reads in light and dark mode: `var(--card)` for box fills, `var(--line)` for borders and arrows, `currentColor` for text, `var(--ok)` for what improved and `var(--mark)` for what was wrong or removed. Keep labels to a few words per box, and give each diagram a one-line `caption` that says what to notice.
 
@@ -77,4 +98,5 @@ The briefing is done when:
 - `schema` has an entry for every table a migration in the diff adds, alters or drops, with every column of a new table and every key, cascade and index, checked against the migrated database;
 - `how_it_works` covers the path from the user's first action to the result they see;
 - `for_developers` names every new reusable piece and every changed contract, or the run changed none and the section says so;
+- every `for_developers` card has at most two sentences of `text`, its files in `files`, and at least one diagram;
 - `risks` names every open branch or PR found touching the same files, and every platform limit the run met.
