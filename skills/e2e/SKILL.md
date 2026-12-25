@@ -28,6 +28,13 @@ Surfaces = the tags on Acceptance items, plus every app or package the diff touc
 
 Before round 1, save the process baseline per **Cleanup**.
 
+**Preflight** before every round, so no tester starts on a broken environment. For each surface, check:
+- the stack it tests answers and runs this branch: the server's working folder is this worktree and the code it serves is at `git rev-parse HEAD`;
+- the sign-in its items need works (the repo's dev sign-in, or a session that is still valid);
+- the tools it needs exist: Playwright for web, the simulator's tap and type tools for iOS, the CLI on the path.
+
+Fix what fails before launching. A precondition only a person can fix goes to `questions.md`, and that surface sits out the round.
+
 Each round is one Workflow run, with a watchdog armed in the same turn. Record its `runId` in `state.md`; if a round is cut off, relaunch it with the same args plus `resumeFromRunId`.
 
 ```

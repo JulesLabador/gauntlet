@@ -99,7 +99,11 @@ Each pull request is safe to merge and deploy on its own: CI passes on it alone,
 
 ## Local checks
 
-CI runs the test suites; this machine runs only the **local checks**: the repo's lint and format check and the typecheck of each app the change touches (for example `npm run check` and `npm run typecheck` in each touched app). Run them before every push. While building, also run the test files next to the code you changed. Push a draft PR as soon as the code is pushable, so CI runs while QA and review do. A CI failure is fixed per `gauntlet:pr-review-wait`.
+CI runs the full test suites. Before every push, this machine runs the **local checks**:
+- the repo's lint and format check and the typecheck of each app the change touches (for example `npm run check` and `npm run typecheck` in each touched app);
+- the test suites of the features the change touches: every test file that imports a changed module, in each runner the repo has for it (for example the backend's Postgres tests `*.pg.test.ts` beside its unit tests, and the frontend tests of each touched feature folder).
+
+**Push once per stage**: when Implement is verified, when the QA loop ends, when the review loop ends, and with each CI fix. A push restarts CI and cancels the run in flight, so commits in between wait for the stage's push. Push a draft PR at the first of these, so CI runs while QA and review do. A CI failure is fixed per `gauntlet:pr-review-wait`.
 
 ## Decide once
 
