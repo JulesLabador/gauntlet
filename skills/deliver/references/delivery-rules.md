@@ -211,12 +211,24 @@ A loop stops after a round with no new valid findings or confirmed bugs, or afte
 
 ## Asking the user
 
-AskUserQuestion blocks the session, so batch. Append each escalation to `questions.md` (question, 2–4 options with the recommended one first, what it blocks). Keep working on everything it does not block. Ask only when no independent work is left:
+AskUserQuestion blocks this session, not the background work it started, so ask while that work runs and the user's answer costs the run nothing. Append each escalation to `questions.md` (question, 2–4 options with the recommended one first, what it blocks). Keep working on everything it does not block. Ask at the first of these moments:
+- a background Workflow round, implementer or CI wait is running: launch the next one first, then ask;
+- no independent work is left.
 
 1. If the code is pushable, push and open (or keep) the PR as a draft with the open decisions in its body, so CI runs while you wait.
 2. Send a PushNotification: "<feature>: N decisions need you".
-3. Ask all queued questions in one AskUserQuestion round (up to 4 per call, several calls in a row if needed). Write each in plain, high-level words: what goes wrong for a user, the options, the recommended one first. No file or code detail unless the user asks.
+3. Ask every queued question per **Question rounds**.
 4. Log each answer in `decisions.md`, apply it, and resume from `state.md`.
+
+## Question rounds
+
+Every skill asks the same way, so a round takes the user about a minute. Ask as many questions as the work needs; these rules make each one cheaper, never fewer.
+
+- **Full rounds.** Put 4 questions in each AskUserQuestion call (`mcp__conductor__AskUserQuestion` in Conductor), and several calls in a row when more are queued. Send a round of one only when nothing else is queued and the work waits on it: per question, a round of four is answered in half the time of a round of one.
+- **Short questions.** Each question fits in about 400 characters: what changes or goes wrong for a person, one concrete example, then the options. Each option's description is one sentence. Questions over 800 characters took the user over twice as long each. Whatever does not fit (code, two reviewers' arguments, a drawing, the trade-off in full) goes on the round page.
+- **Round page.** When any question in a round needs more than its text, put the round on one HTML page, a section per question numbered as asked (Q1, Q2, ...), `open` it, and name its section in the question. A question whose options change what a person sees or does always gets a mockup there.
+- **Plain words.** Name what a user meets, not files or functions, unless the user asks. The recommended option comes first, its label ending in "(Recommended)".
+- **Stand-alone.** The user answers from another session, so each question names the feature it belongs to and never relies on an earlier message.
 
 ## Codex seats
 

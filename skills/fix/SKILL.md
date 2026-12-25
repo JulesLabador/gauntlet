@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Take a bug report, find its root cause, show the diagnosis and proposed fix in one HTML page, settle the fix in up to three rounds of questions, then write the .specs/<bug>.md with a ## Bug section and the delivery mode that /gauntlet:deliver runs. Use when the user hands over a bug ("this is broken", "X happens instead of Y", an error, a stack trace, a failing test) and wants it diagnosed and specced before any code changes.
+description: Take a bug report, find its root cause, show the diagnosis and proposed fix in one HTML page, settle the fix through as many rounds of questions as its forks need, then write the .specs/<bug>.md with a ## Bug section and the delivery mode that /gauntlet:deliver runs. Use when the user hands over a bug ("this is broken", "X happens instead of Y", an error, a stack trace, a failing test) and wants it diagnosed and specced before any code changes.
 ---
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
@@ -25,7 +25,7 @@ If the text asks for something new or changed on purpose rather than describing 
 
    `open` it.
 
-4. **Ask** in rounds, at most **three**, per the **short interview** in step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`: one AskUserQuestion call per round (`mcp__conductor__AskUserQuestion` in Conductor), at most 4 questions, recommended option first, each naming its section of the diagnosis page. Ask only real forks the code does not settle, typically: which fix when there are two; whether to repair data the bug already wrote; whether the other broken paths are fixed now or left out; a behaviour change a caller or user would notice. Update the **Questions** section before each round. A fork still open after round three becomes a Decision on the recommended option, marked "(default, not asked)". A bug with one obvious fix gets no questions.
+4. **Ask** per the **short interview** in step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md` and **Question rounds** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md`, the diagnosis page serving as the round page. Ask only real forks the code does not settle, typically: which fix when there are two; whether to repair data the bug already wrote; whether the other broken paths are fixed now or left out; a behaviour change a caller or user would notice. Update the **Questions** section before each round. A bug with one obvious fix gets no questions.
 
 5. **Spec.** Write `.specs/<bug>.md` in the format of step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`:
    - `## Bug`: repro steps, expected vs actual, and the root cause (file, line, why);

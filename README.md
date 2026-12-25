@@ -61,8 +61,8 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 
 | Skill | What it does | Arguments |
 |---|---|---|
-| `grill` | Questions you about a plan until every decision is settled (none for a clear request, up to three rounds for a small one, the full interview for a big one), then writes the spec with its delivery mode (`quick`, `full` or `stacked`) and an HTML explainer of its decisions. | your idea, in words |
-| `fix` | Reproduces a bug, finds its root cause, shows the diagnosis and proposed fix in an HTML page, asks up to three rounds of questions, then writes a bug spec for `deliver`. Changes no code. | the bug report: steps, error or stack trace |
+| `grill` | Questions you about a plan until every decision is settled (none for a clear request, a short interview for a small one, the full interview for a big one), then writes the spec with its delivery mode (`quick`, `full` or `stacked`) and an HTML explainer of its decisions. | your idea, in words |
+| `fix` | Reproduces a bug, finds its root cause, shows the diagnosis and proposed fix in an HTML page, asks about each fork, then writes a bug spec for `deliver`. Changes no code. | the bug report: steps, error or stack trace |
 | `deliver` | The whole run, in the spec's mode: spec → code → live QA → review → PR → CI → ready to merge. `stacked` ships several PRs (about 1,000 code lines each) with one combined QA and one evidence page. Tests run on CI; locally only lint, format and typecheck. | `<spec path \| bug description> [--testers 2]` |
 | `deliver-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. What `deliver` runs for a `quick` spec. | a spec path, or a description of the change |
 | `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path] [--testers 2]` |

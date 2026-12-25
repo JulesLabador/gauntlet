@@ -37,6 +37,8 @@ Implementation subagents write the code; this session is the checker. The checke
 
 Use one implementer by default. Use two or three when the spec splits into **slices**: parts that own disjoint files and can each pass build and tests without another slice's unwritten code (for example a backend slice and a frontend slice that meet at a contract the spec already fixes). Shared groundwork that every slice depends on (a migration, schema, shared types) is a **foundation**: one implementer builds and commits it first, then the slices fan out from that commit. Never more than three implementers at once; the machine is short on RAM and disk.
 
+**Front-load the questions.** Before launching, read the spec against the code it touches and queue in `questions.md` every fork it leaves open that **Fix or escalate** sends to the user. Launch the implementers on everything that does not depend on those forks, then ask them per **Asking the user** while the implementers work.
+
 For each slice, write down before launching: the files and folders it owns, the interfaces it consumes from other slices, and its Acceptance items. Log the split and why in `decisions.md`. Bug mode always uses one implementer.
 
 Each extra slice gets its own worktree, so commits, indexes and test runs never collide: `git worktree add "$WORKTREE_ROOT/../<worktree name>-<slice>" -b <branch>-<slice> <branch>` (after the foundation commit, if any), plus its own dependency install. Log each in `processes.md` as `slice worktree`.
