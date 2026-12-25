@@ -30,7 +30,7 @@ Invoke with the Bash tool's `run_in_background: true` — you're notified on com
 
 ## Step 2 — Fix what failed
 
-For each failed check, read its log (`gh run view <run-id> --log-failed`, or the link in the summary), find the root cause, fix it, and run the same check locally when it can run here. Batch the fixes into one **new** commit — never amend — and push, then go back to Step 1 once. If the same check fails again for the same reason, stop and report it.
+For each failed check, have a Haiku agent classify its log per **Light agents** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md`, then read the failing code it names, find the root cause and fix it. Rerun locally only the **Local checks** and the test file that failed; CI reruns the rest. Batch the fixes into one **new** commit — never amend — and push, then go back to Step 1 once. If the same check fails again for the same reason, stop and report it.
 
 ## Step 3 — Answer review comments people left
 

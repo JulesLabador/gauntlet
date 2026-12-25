@@ -61,18 +61,17 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 
 | Skill | What it does | Arguments |
 |---|---|---|
-| `grill` | Questions you about a plan until every decision is settled, then writes the spec and an HTML explainer of its decisions. | your idea, in words |
-| `grill-lite` | Up to three rounds of questions on a small change, then a tight spec and its HTML explainer. | your idea, in words |
-| `fix` | Reproduces a bug, finds its root cause, shows the diagnosis and proposed fix in an HTML page, asks up to three rounds of questions, then writes a bug spec for `deliver-lite` or `deliver`. Changes no code. | the bug report: steps, error or stack trace |
-| `deliver` | The whole run: spec → code → live QA → review → PR → CI → ready to merge. | `<spec path \| bug description> [--testers 2]` |
-| `deliver-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. For small changes. | a spec path, or a description of the change |
+| `grill` | Questions you about a plan until every decision is settled (none for a clear request, up to three rounds for a small one, the full interview for a big one), then writes the spec with its delivery mode (`quick`, `full` or `stacked`) and an HTML explainer of its decisions. | your idea, in words |
+| `fix` | Reproduces a bug, finds its root cause, shows the diagnosis and proposed fix in an HTML page, asks up to three rounds of questions, then writes a bug spec for `deliver`. Changes no code. | the bug report: steps, error or stack trace |
+| `deliver` | The whole run, in the spec's mode: spec → code → live QA → review → PR → CI → ready to merge. `stacked` ships several PRs (about 1,000 code lines each) with one combined QA and one evidence page. Decides open forks itself and lists them on the evidence page, stopping only for data, money, security or contract changes. Tests run on CI; locally only lint, format and typecheck. | `<spec path \| bug description> [--testers 2]` |
+| `deliver-lite` | The same stages, each run once: code → one live check per Acceptance item → one shallow review → PR → CI. What `deliver` runs for a `quick` spec. | a spec path, or a description of the change |
 | `e2e` | Proves each Acceptance item live on its real surface, with screenshots or video, and fixes what fails. | `[spec path] [--testers 2]` |
 | `review` | Commits the branch, runs a review loop that fixes real bugs, opens the PR, and gets CI green. | `[spec path or what the branch should do]` |
 | `crossexam` | One review of a diff by several independent reviewers — including a spec check, and with `--max` in Claude Code a proof of the change's safety by running real code — deduplicated, checked and sorted by a lead reviewer. Changes nothing. | `[branch, SHA, "last N commits", or empty for uncommitted] [--rules \| --shallow \| --max] [--spec <path>]` |
 | `pr-review-wait` | Waits for CI, fixes what fails, and answers any review comment a person left. | `<PR number or URL>` |
 | `write-tests` | Picks the cheapest test that proves a behaviour (unit first, UI tests only for what a running UI alone shows) and writes it on fakes: no real accounts, backend or live data. The other skills follow it whenever they write a test. | what you're testing, or a slow suite |
 
-In Claude Code, `deliver` and `deliver-lite` run only when you call them. The other skills, and in Codex all ten, can also start on their own when your request matches them.
+In Claude Code, `deliver` and `deliver-lite` run only when you call them. The other skills, and in Codex all nine, can also start on their own when your request matches them.
 
 ## The spec
 
@@ -92,9 +91,12 @@ In Claude Code, `deliver` and `deliver-lite` run only when you call them. The ot
 
 ## Out of scope
 - Excel (.xlsx) export.
+
+## Delivery
+Mode: quick. About 150 code lines on one screen and one endpoint.
 ```
 
-Every Acceptance item starts with the surface where it is tested: `[api]`, `[web]`, `[desktop]`, `[ios]` or `[cli]`. QA tests each item there and saves proof. For a bug fix, add a `## Bug` section with repro steps and expected vs actual results; `deliver` can write that spec for you from a plain bug description.
+Every Acceptance item starts with the surface where it is tested: `[api]`, `[web]`, `[desktop]`, `[ios]` or `[cli]`. QA tests each item there and saves proof. `## Delivery` names the mode `deliver` runs: `quick`, `full`, or `stacked` with one `### PR k` heading per pull request; without it, `deliver` runs `full`. For a bug fix, add a `## Bug` section with repro steps and expected vs actual results; `deliver` can write that spec for you from a plain bug description.
 
 ## Example: a feature from idea to merge-ready PR
 

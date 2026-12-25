@@ -8,7 +8,7 @@ argument-hint: "[--state <folder>] [--final] [--testers 2] [spec path]"
 
 Prove, live and with files a reader can open, that the branch does what its spec's Acceptance items say. Fixing a confirmed bug never needs the user's approval.
 
-Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Commit discipline, Shortcuts, Mutation check, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user, Codex seats).
+Shared rules: `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` (Local checks, Commit discipline, Shortcuts, Mutation check, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user, Codex seats).
 
 Part of the gauntlet plugin: uses the workflow `${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js` and its `gauntlet:skeptic` agent.
 
@@ -44,7 +44,7 @@ Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-qa-round.js",
 After each round:
 1. **Check the proof.** Run `test -s` on every `evidence` path and every `videos` path the round returned. A missing or empty file turns that item into a fail (no proof). A missing video counts like an entry in `missing_videos`. A walkthrough video must be high quality with the pointer visible: check a web video with `ffprobe` (at least 2560 pixels wide) and look at a few frames (`ffmpeg -ss <t> -i <video> -frames:v 1 <png>`) to see the pointer and a click ring; a video that fails either counts as missing. Never accept a pass whose file you have not checked.
 2. **Fix.** For each `confirmed_bugs` entry: write a failing test at the tier `gauntlet:write-tests` picks, fix at the root cause, run the **Mutation check**, commit per **Commit discipline**.
-3. **Log.** `rejected_bugs` go in `decisions.md` with the skeptic's reason. `disputed_bugs` (the Claude and Codex skeptics disagree on whether the bug is real, see **Codex seats**) go in `questions.md`, one question each with both `claude_verdict` and `codex_verdict`; fix one only once the user says it is real. A `blocked` entry (for example a sign-in only a person can do) and anything **Fix or escalate** says to escalate go in `questions.md`.
+3. **Log.** `rejected_bugs` go in `decisions.md` with the skeptic's reason. `disputed_bugs` (the Claude and Codex skeptics disagree on whether the bug is real, see **Codex seats**) are fixed as real and logged as `decided-for-you` with both `claude_verdict` and `codex_verdict`. A `blocked` entry (for example a sign-in only a person can do) and anything **Fix or escalate** says to escalate go in `questions.md`.
 4. **Clean up.** Copy the round's `started` list into `processes.md`, then stop and check per **Cleanup**: every simulator, app, server, tab and stack the testers, skeptics or your own fixes started is shut down before the next round or before returning. Put each `left_running` entry on the ledger and stop it.
 5. **Next round** on the failed items, items without proof and missing videos, plus a fresh adversarial pass. **Stop rules** apply.
 

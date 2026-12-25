@@ -11,6 +11,10 @@ the proof. Keys, each optional except "summary":
   "summary": str, "status": [{"label", "value"}],
   "feedback": [{"date", "asked", "changed", "proof"}]   what the user asked for after the evidence page first existed,
                                            newest first; "proof" is the item headings of the images that show it,
+  "decided_for_you": [{"decision", "why", "instead"}]   forks the spec left open that the run settled itself,
+                                           shown near the top; "instead" is the option not taken,
+  "pull_requests": [{"title", "url", "base", "code_lines", "test_lines", "acceptance": [str], "ci"}]
+                                           a stacked delivery's PRs in merge order, shown under the links,
   "actions": [{"when", "title", "text"}]   steps only the user can take, in order,
   "changes": [{"title", "text"}]           what changed for the user,
   "diagrams": [{"title", "caption", "before", "after"}] inline SVG strings drawn side by side under
@@ -169,6 +173,14 @@ def followup(x: dict) -> str:
     return f'<div class="row"><div>{chip}<h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'
 
 
+def pull_request(x: dict) -> str:
+    size = f'{esc(x.get("code_lines", "?"))} code lines, {esc(x.get("test_lines", "?"))} test lines'
+    meta = " · ".join(v for v in (f'on {esc(x["base"])}' if x.get("base") else "", size, f'CI: {esc(x["ci"])}' if x.get("ci") else "") if v)
+    title = f'<a href="{esc(x["url"])}">{esc(x["title"])}</a>' if x.get("url") else esc(x["title"])
+    covers = "".join(f"<li>{esc(a)}</li>" for a in x.get("acceptance") or [])
+    return f'<div class="row"><div><h3>{title}</h3><p>{meta}</p>{f"<ul>{covers}</ul>" if covers else ""}</div></div>'
+
+
 def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]:
     toc: list[tuple[str, str]] = []
 
@@ -191,9 +203,12 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
         return f'<div class="row"><span class="when">{esc(x.get("date", ""))}</span><div><h3>{esc(x["asked"])}</h3><p>{esc(x["changed"])}</p>{proof}</div></div>'
 
     out += section("Changed after your feedback", items("feedback", feedback_row))
+    decided = items("decided_for_you", lambda x: f'<tr><td>{esc(x["decision"])}</td><td>{esc(x.get("why", ""))}</td><td>{esc(x.get("instead", ""))}</td></tr>')
+    out += section("Decided for you", f"<table><tr><th>Decision</th><th>Why</th><th>Not chosen</th></tr>{decided}</table>" if decided else "", "act")
     links = items("links", lambda x: f'<a class="link" href="{esc(x["url"])}">{esc(x["label"])}</a>')
     links += "".join(f'<a class="link" href="{esc(v)}">Walkthrough video: {esc(Path(v).name)}</a>' for v in videos)
     out += section("Links", f'<div class="links">{links}</div>' if links else "")
+    out += section("Pull requests, in merge order", items("pull_requests", pull_request))
     out += section("What you need to do", items("actions", lambda x: f'<div class="row"><span class="when">{esc(x.get("when", ""))}</span><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'), "act")
     out += section("Follow-ups", items("followups", followup), "follow")
     out += section("What changed", items("changes", lambda x: f'<div class="tile"><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div>'), "grid")

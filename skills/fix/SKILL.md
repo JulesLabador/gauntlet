@@ -1,14 +1,14 @@
 ---
 name: fix
-description: Take a bug report, find its root cause, show the diagnosis and proposed fix in one HTML page, settle the fix in up to three rounds of questions, then write the .specs/<bug>.md with a ## Bug section that /gauntlet:deliver-lite and /gauntlet:deliver accept. Use when the user hands over a bug ("this is broken", "X happens instead of Y", an error, a stack trace, a failing test) and wants it diagnosed and specced before any code changes.
+description: Take a bug report, find its root cause, show the diagnosis and proposed fix in one HTML page, settle the fix in up to three rounds of questions, then write the .specs/<bug>.md with a ## Bug section and the delivery mode that /gauntlet:deliver runs. Use when the user hands over a bug ("this is broken", "X happens instead of Y", an error, a stack trace, a failing test) and wants it diagnosed and specced before any code changes.
 ---
 **Codex:** follow **Running in Codex** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` for the Claude-only tools and paths below.
 
 Given a ticket, move it to In Progress per **Ticket status** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md` before step 1.
 
-Diagnose first, change nothing. This skill writes no fix: it ends with a spec that `/gauntlet:deliver-lite` or `/gauntlet:deliver` implements.
+Diagnose first, change nothing. This skill writes no fix: it ends with a spec that `/gauntlet:deliver` implements.
 
-If the text asks for something new or changed on purpose rather than describing wrong existing behaviour, it is a feature: stop and say to run `/gauntlet:grill-lite` or `/gauntlet:grill`.
+If the text asks for something new or changed on purpose rather than describing wrong existing behaviour, it is a feature: stop and say to run `/gauntlet:grill`.
 
 1. **Reproduce.** Read the code the report points at, then reproduce the bug on its surface (`[api]`, `[web]`, `[desktop]`, `[ios]`, `[cli]`) or in a failing test, the cheapest way that shows it. Save the evidence (command and output, screenshot, failing test) under `.context/fix/<bug>/` (if `git check-ignore -q .context` fails, append `.context/` to `$(git rev-parse --git-common-dir)/info/exclude`). If it will not reproduce, ask once with what you tried; never diagnose a bug you could not see. When the cause is not obvious from the code, call the Skill tool with `mattpocock-skills:diagnosing-bugs` and follow it.
 
@@ -25,14 +25,15 @@ If the text asks for something new or changed on purpose rather than describing 
 
    `open` it.
 
-4. **Ask** in rounds, at most **three**, as in step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill-lite/SKILL.md`: one AskUserQuestion call per round (`mcp__conductor__AskUserQuestion` in Conductor), at most 4 questions, recommended option first, each naming its section of the diagnosis page. Ask only real forks the code does not settle, typically: which fix when there are two; whether to repair data the bug already wrote; whether the other broken paths are fixed now or left out; a behaviour change a caller or user would notice. Update the **Questions** section before each round. A fork still open after round three becomes a Decision on the recommended option, marked "(default, not asked)". A bug with one obvious fix gets no questions.
+4. **Ask** in rounds, at most **three**, per the **short interview** in step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`: one AskUserQuestion call per round (`mcp__conductor__AskUserQuestion` in Conductor), at most 4 questions, recommended option first, each naming its section of the diagnosis page. Ask only real forks the code does not settle, typically: which fix when there are two; whether to repair data the bug already wrote; whether the other broken paths are fixed now or left out; a behaviour change a caller or user would notice. Update the **Questions** section before each round. A fork still open after round three becomes a Decision on the recommended option, marked "(default, not asked)". A bug with one obvious fix gets no questions.
 
 5. **Spec.** Write `.specs/<bug>.md` in the format of step 2 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`:
    - `## Bug`: repro steps, expected vs actual, and the root cause (file, line, why);
    - `## Decisions`: the fix and each answer, one line each with its reason;
    - `## Acceptance`: the repro as the first item, tagged with its surface, plus one item per other broken path being fixed and per data repair;
-   - `## Out of scope`: each option the user turned down and each broken path left out.
+   - `## Out of scope`: each option the user turned down and each broken path left out;
+   - `## Delivery`: the mode per **Delivery mode** in `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/delivery-rules.md`, usually `quick` for a fix in one place and `full` when it reaches several callers, repairs data or changes a contract.
 
-6. Run `grep '^## ' <spec>` and confirm `## Bug`, `## Decisions`, `## Acceptance` and `## Out of scope` are present and every Acceptance line starts with `[`. Then run the **cold read** in step 4 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`; its one round of questions comes on top of the three.
+6. Run `grep '^## ' <spec>` and confirm `## Bug`, `## Decisions`, `## Acceptance`, `## Out of scope` and `## Delivery` are present and every Acceptance line starts with `[`. Then run the **cold read** in step 4 of `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`; its one round of questions comes on top of the three.
 
-7. Turn the diagnosis page into the spec's explainer: replace **Questions** with one section per Decision (tagged `Decision N`, and `your pick` where the user overrode the recommendation) and add the **Out of scope** table. When the fix ships as more than one pull request, add the **Split into pull requests** panel and tags per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`. Reload it, then give the user the spec path, the page path, and the next command: `/gauntlet:deliver-lite <spec>` when the fix stays in one place, `/gauntlet:deliver <spec>` when it reaches several callers, repairs data or changes a contract.
+7. Turn the diagnosis page into the spec's explainer: replace **Questions** with one section per Decision (tagged `Decision N`, and `your pick` where the user overrode the recommendation) and add the **Out of scope** table. When the fix ships as more than one pull request, add the **Split into pull requests** panel and tags per `${CLAUDE_PLUGIN_ROOT}/skills/grill/references/explainer.md`. Reload it, then give the user the spec path, the page path, the mode, and the next command: `/gauntlet:deliver <spec>`.

@@ -1,6 +1,6 @@
 # Delivery rules
 
-Used by the `deliver`, `deliver-lite`, `e2e`, `review`, `grill`, `grill-lite` and `fix` skills.
+Used by the `deliver`, `deliver-lite`, `e2e`, `review`, `grill` and `fix` skills.
 
 ## Worktree tripwire
 
@@ -67,11 +67,39 @@ Derive the username from GitHub so the skill works for whoever runs it (do not h
 - **Commit messages:** imperative subject; the body explains *why*, and any wire-contract or migration implication.
 - **Stage by explicit path.** Another session may share the checkout; never `git commit -a` or `git add -A`.
 - In worktree mode, run the **tripwire** before and after each commit.
-- **Never force-push.** A rejected push means the remote moved: a reviewer, a bot or another session pushed. Fetch, read what landed, and rebase or merge onto it. Force-push only when the user asks.
+- **Never force-push.** A rejected push means the remote moved: a reviewer, a bot or another session pushed. Fetch, read what landed, and rebase or merge onto it. Force-push only when the user asks, or to a stacked delivery's own branches after a restack (`--force-with-lease`, per `stacked.md`).
 
 While implementing, follow the repo's own `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` and docs: read the relevant doc before editing that area, and update it after.
 
 **Keep a running decisions log as you go.** Every time you make a judgement call (which approach, which name, how to read an ambiguous ticket, a trade-off with real pros and cons), append it to the skill's decisions log right then, with the four facts the report needs (see the report rules). Writing it live, not reconstructing it at the end, is the only way the report ends up complete.
+
+## Delivery mode
+
+The spec's `## Delivery` section names one mode and its reason; /grill and /fix pick it, /deliver runs it. The user can override it by naming another mode.
+
+| Mode | Pick it when | /deliver runs |
+|---|---|---|
+| `quick` | The estimate is under ~300 code lines, on one surface, with no new screen or flow, no migration, and nothing touching money, security or personal data | `deliver-lite` Steps 1–6 |
+| `full` | Anything else that fits under the size cap | /deliver Steps 1–5 |
+| `stacked` | The estimate is over the size cap | `${CLAUDE_PLUGIN_ROOT}/skills/deliver/references/stacked.md` |
+
+**Size cap: ~1,000 code lines per pull request.** Count code only: tests, fixtures, specs, docs, lockfiles and generated files are free. Estimate from the files the spec touches and the size of similar past changes (`git log --stat`).
+
+A `stacked` spec lists its pull requests in merge order, each under its own heading in `## Delivery`:
+
+```
+## Delivery
+Mode: stacked. About 2,400 code lines: a migration, the API, then the screen.
+
+### PR 1: Store proposal links
+Decisions 1–3. Acceptance 1–2. About 500 code lines.
+```
+
+Each pull request is safe to merge and deploy on its own: CI passes on it alone, and main never shows users a half-built feature. Groundwork first (migrations, unused endpoints), the screen that exposes it last. A spec with no `## Delivery` section runs as `full`.
+
+## Local checks
+
+CI runs the test suites; this machine runs only the **local checks**: the repo's lint and format check and the typecheck of each app the change touches (for example `npm run check` and `npm run typecheck` in each touched app). Run them before every push. While building, also run the test files next to the code you changed. Push a draft PR as soon as the code is pushable, so CI runs while QA and review do. A CI failure is fixed per `gauntlet:pr-review-wait`.
 
 ## Decide once
 
@@ -88,8 +116,8 @@ A plain `if` is right for everything else: a stored field (`status`, `kind`) rea
 A **shortcut** is code shaped by what was quick to reuse instead of by what the step does: a made-up object passed in only to satisfy a function, a value read by its position in someone else's structure, a cast that hides a mismatch, a copied block, a hard-coded value, a case left unhandled.
 
 1. **Write the direct version first.** Say in one sentence what the step does ("Sabre's answer in, hotel details out"). The code should read like that sentence. When an existing function does that job plus another, split it and call the part you need.
-2. **Surface every shortcut you still want.** The user decides. Queue it in `questions.md` under the heading **Shortcut** the moment you take it, and ask per **Asking the user**: what the step should do, what the shortcut does instead (as a drawing), why you want it, and what the direct version costs. The direct version is the recommended option unless it breaks something, and then name what it breaks.
-3. **Report it.** An implementer lists its shortcuts in its report under `Shortcuts`, or writes `Shortcuts: none`. The final report has a **Shortcuts** group with each one and the user's answer.
+2. **Keep the direct version and surface the shortcut you passed up.** Log it in `decisions.md` as `decided-for-you` (what the step does, what the shortcut would have done, what the direct version cost), so it reaches **Decided for you** on the evidence page. When the direct version breaks something, escalate instead: queue it in `questions.md` under the heading **Shortcut**, naming what it breaks, per **Asking the user**.
+3. **Report it.** An implementer lists its shortcuts in its report under `Shortcuts`, or writes `Shortcuts: none`. The final report has a **Shortcuts** group with each one and what was done.
 
 "It works and is tested" is no reason to keep one. A reviewer who points at a shortcut is right until the user says otherwise.
 
@@ -149,20 +177,35 @@ Every implementer agent gets the same watchdog, on the output file its launch pr
 
 ## Fix or escalate
 
-Fix without asking when the finding is a confirmed bug, or the spec (Decisions, Out of scope) or a written repo rule already decides it. Escalate everything else. These always escalate, whatever the spec says:
-- a wire contract change (request or response shape, a stream event, a stored payload)
-- migration shape
-- a new dependency
-- a shortcut (see **Shortcuts**)
-- anything the repo's CLAUDE.md or AGENTS.md says an agent must not do on its own
-- dismissing a real P0 or P1
-- two reviewers disagreeing on what the code should do
+Every fork the run meets gets one of three answers:
+
+- **Fix**: a confirmed bug, or a fork the spec (Decisions, Out of scope) or a written repo rule already settles.
+- **Decide**: any other fork, such as a cleanup, a naming or wording choice, two reviewers disagreeing, a disputed bug, or a new dependency. Take the recommended option (for a disputed bug or a P0/P1 finding, the one that fixes it). Log it in `decisions.md` as `decided-for-you | <decision> | <why> | <option not taken>`; the briefing's `decided_for_you` lists each one at the top of the evidence page. Keep working: a decision blocks nothing.
+- **Escalate**, per **Asking the user**, only when an option would:
+  - delete or rewrite data already stored (a migration that drops or reshapes existing data included);
+  - touch money: prices, payments, commissions, refunds;
+  - touch security, sign-in, permissions or personal data;
+  - change a contract another app or client calls (a request or response shape, a stream event, a webhook);
+  - do something the repo's CLAUDE.md or AGENTS.md says an agent must not do on its own.
 
 ## Implementer agents
 
-Every subagent that writes code (each implementer in /deliver Step 1, a fix implementer in any round) is started with `model: "opus"` and `effort: "medium"`. The checker session keeps its own model. A running agent cannot be re-pinned: let it finish its in-flight commit, then start the next one pinned. One exception: the **rescue** implementer in /deliver Step 1 runs at `effort: "high"`.
+Every subagent that writes code is pinned:
+- an implementer in /deliver Step 1 or `stacked.md`: `model: "opus"`, `effort: "medium"`;
+- a fix implementer (a confirmed QA bug, a review finding, a CI failure): `model: "sonnet"`, `effort: "medium"`; a fix that fails its check twice goes to a fresh `opus` one;
+- the **rescue** implementer in /deliver Step 1: `model: "opus"`, `effort: "high"`.
+
+The checker session keeps its own model. A running agent cannot be re-pinned: let it finish its in-flight commit, then start the next one pinned.
 
 Implementers start no agents of their own (no reviewer, no helper): the checker reviews their work.
+
+## Light agents
+
+Mechanical jobs go to a fresh agent on a lighter model, briefed with the files it needs, so the checker spends its context on judgement:
+- **Haiku**: classify a failed CI job from its log (`gh run view <id> --log-failed`): return the job, the failing file:line, the cause in one line, and whether it looks flaky.
+- **Sonnet**: write `briefing.json` from the state folder and the PR (per `briefing.md`), then rebuild the evidence page; build the grill explainer from the finished spec (per `explainer.md`); a spec cold read when Codex is missing.
+
+Check what each returns before you act on it, as you would an implementer's report.
 
 ## Stop rules
 
@@ -182,7 +225,7 @@ AskUserQuestion blocks the session, so batch. Append each escalation to `questio
 When the `codex` CLI is installed and logged in, Claude Code runs Codex beside Claude as a second model family in these seats: crossexam's adversarial lens, the QA skeptic, the review verifier, an extra `codex review` in the review round, and grill's cold read. Without it, or when a call fails, each seat runs on Claude alone, as before; nothing stops.
 
 - Every round result carries `codex: { available, reason, fell_back }`. Put one line in the report: Codex ran, or why it did not, and which seats fell back.
-- A disagreement between the two is the user's call, never yours. Queue each `disputed_bugs` entry of a QA round and each `escalate` entry of a review round per **Asking the user**, with both verdicts.
+- A disagreement between the two is a **Decide** fork per **Fix or escalate**: treat a `disputed_bugs` entry as real and fix it, and take the fixing option for a review round's `escalate` entry, logging both verdicts. It escalates only when **Fix or escalate** says it must.
 
 ## Running in Codex
 
