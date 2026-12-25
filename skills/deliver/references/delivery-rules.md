@@ -116,8 +116,8 @@ A plain `if` is right for everything else: a stored field (`status`, `kind`) rea
 A **shortcut** is code shaped by what was quick to reuse instead of by what the step does: a made-up object passed in only to satisfy a function, a value read by its position in someone else's structure, a cast that hides a mismatch, a copied block, a hard-coded value, a case left unhandled.
 
 1. **Write the direct version first.** Say in one sentence what the step does ("Sabre's answer in, hotel details out"). The code should read like that sentence. When an existing function does that job plus another, split it and call the part you need.
-2. **Keep the direct version and surface the shortcut you passed up.** Log it in `decisions.md` as `decided-for-you` (what the step does, what the shortcut would have done, what the direct version cost), so it reaches **Decided for you** on the evidence page. When the direct version breaks something, escalate instead: queue it in `questions.md` under the heading **Shortcut**, naming what it breaks, per **Asking the user**.
-3. **Report it.** An implementer lists its shortcuts in its report under `Shortcuts`, or writes `Shortcuts: none`. The final report has a **Shortcuts** group with each one and what was done.
+2. **Surface every shortcut you still want.** The user decides. Queue it in `questions.md` under the heading **Shortcut** the moment you take it, and ask per **Asking the user**: what the step should do, what the shortcut does instead (as a drawing), why you want it, and what the direct version costs. The direct version is the recommended option unless it breaks something, and then name what it breaks.
+3. **Report it.** An implementer lists its shortcuts in its report under `Shortcuts`, or writes `Shortcuts: none`. The final report has a **Shortcuts** group with each one and the user's answer.
 
 "It works and is tested" is no reason to keep one. A reviewer who points at a shortcut is right until the user says otherwise.
 
@@ -177,16 +177,14 @@ Every implementer agent gets the same watchdog, on the output file its launch pr
 
 ## Fix or escalate
 
-Every fork the run meets gets one of three answers:
-
-- **Fix**: a confirmed bug, or a fork the spec (Decisions, Out of scope) or a written repo rule already settles.
-- **Decide**: any other fork, such as a cleanup, a naming or wording choice, two reviewers disagreeing, a disputed bug, or a new dependency. Take the recommended option (for a disputed bug or a P0/P1 finding, the one that fixes it). Log it in `decisions.md` as `decided-for-you | <decision> | <why> | <option not taken>`; the briefing's `decided_for_you` lists each one at the top of the evidence page. Keep working: a decision blocks nothing.
-- **Escalate**, per **Asking the user**, only when an option would:
-  - delete or rewrite data already stored (a migration that drops or reshapes existing data included);
-  - touch money: prices, payments, commissions, refunds;
-  - touch security, sign-in, permissions or personal data;
-  - change a contract another app or client calls (a request or response shape, a stream event, a webhook);
-  - do something the repo's CLAUDE.md or AGENTS.md says an agent must not do on its own.
+Fix without asking when the finding is a confirmed bug, or the spec (Decisions, Out of scope) or a written repo rule already decides it. Escalate everything else. These always escalate, whatever the spec says:
+- a wire contract change (request or response shape, a stream event, a stored payload)
+- migration shape
+- a new dependency
+- a shortcut (see **Shortcuts**)
+- anything the repo's CLAUDE.md or AGENTS.md says an agent must not do on its own
+- dismissing a real P0 or P1
+- two reviewers disagreeing on what the code should do
 
 ## Implementer agents
 
@@ -225,7 +223,7 @@ AskUserQuestion blocks the session, so batch. Append each escalation to `questio
 When the `codex` CLI is installed and logged in, Claude Code runs Codex beside Claude as a second model family in these seats: crossexam's adversarial lens, the QA skeptic, the review verifier, an extra `codex review` in the review round, and grill's cold read. Without it, or when a call fails, each seat runs on Claude alone, as before; nothing stops.
 
 - Every round result carries `codex: { available, reason, fell_back }`. Put one line in the report: Codex ran, or why it did not, and which seats fell back.
-- A disagreement between the two is a **Decide** fork per **Fix or escalate**: treat a `disputed_bugs` entry as real and fix it, and take the fixing option for a review round's `escalate` entry, logging both verdicts. It escalates only when **Fix or escalate** says it must.
+- A disagreement between the two is the user's call, never yours. Queue each `disputed_bugs` entry of a QA round and each `escalate` entry of a review round per **Asking the user**, with both verdicts.
 
 ## Running in Codex
 

@@ -11,8 +11,6 @@ the proof. Keys, each optional except "summary":
   "summary": str, "status": [{"label", "value"}],
   "feedback": [{"date", "asked", "changed", "proof"}]   what the user asked for after the evidence page first existed,
                                            newest first; "proof" is the item headings of the images that show it,
-  "decided_for_you": [{"decision", "why", "instead"}]   forks the spec left open that the run settled itself,
-                                           shown near the top; "instead" is the option not taken,
   "pull_requests": [{"title", "url", "base", "code_lines", "test_lines", "acceptance": [str], "ci"}]
                                            a stacked delivery's PRs in merge order, shown under the links,
   "actions": [{"when", "title", "text"}]   steps only the user can take, in order,
@@ -203,8 +201,6 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
         return f'<div class="row"><span class="when">{esc(x.get("date", ""))}</span><div><h3>{esc(x["asked"])}</h3><p>{esc(x["changed"])}</p>{proof}</div></div>'
 
     out += section("Changed after your feedback", items("feedback", feedback_row))
-    decided = items("decided_for_you", lambda x: f'<tr><td>{esc(x["decision"])}</td><td>{esc(x.get("why", ""))}</td><td>{esc(x.get("instead", ""))}</td></tr>')
-    out += section("Decided for you", f"<table><tr><th>Decision</th><th>Why</th><th>Not chosen</th></tr>{decided}</table>" if decided else "", "act")
     links = items("links", lambda x: f'<a class="link" href="{esc(x["url"])}">{esc(x["label"])}</a>')
     links += "".join(f'<a class="link" href="{esc(v)}">Walkthrough video: {esc(Path(v).name)}</a>' for v in videos)
     out += section("Links", f'<div class="links">{links}</div>' if links else "")

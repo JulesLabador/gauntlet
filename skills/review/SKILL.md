@@ -37,7 +37,7 @@ Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.
 `mode` is `deep` on round 1 and `shallow` after; it is crossexam's tier, and in a shallow round every reviewer sees only the commits since `since`. Record each round's starting `git rev-parse HEAD` in `state.md` before launching it, so the next round can pass it as `since`. Arm a watchdog on every round. If a round was cut off, relaunch it with the same args plus `resumeFromRunId`. If it returns `error`, **stop** and report its `detail` (e.g. which plugin to install). Then:
 - `fix`: fix it (yourself or through an implementer pinned per **Implementer agents**), with a test that passes the **Mutation check** when it is a behaviour bug (tier and fakes per `gauntlet:write-tests`); commit; add a `fixed` ledger line. `<claim>` is the finding's `title` verbatim.
 - `dismiss`: add a `dismissed` ledger line with the reason.
-- `escalate`: settle it per **Fix or escalate**: decide it (take the fixing option and log it as `decided-for-you`), or queue it per **Asking the user** only when that section says it must escalate. A finding the Claude and Codex verifiers sorted differently (**Codex seats**) is decided the same way, with both verdicts logged.
+- `escalate`: queue it per **Asking the user**. This includes a finding the Claude and Codex verifiers sorted differently (**Codex seats**); its question carries both verdicts.
 - `not_converging`: queue it as "not converging" with both attempts; do not fix it a third time.
 - `missing_reviewers`: rerun that reviewer once; if it fails again, note it in the report.
 

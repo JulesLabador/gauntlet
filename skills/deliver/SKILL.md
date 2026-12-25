@@ -1,13 +1,13 @@
 ---
 name: deliver
-description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to merge-ready PRs unattended, in the mode its ## Delivery section names (quick, full or stacked) — implement, QA loop, local review loop, PR, CI, final pass — and stop only for the risky decisions the spec does not settle. Also takes a plain bug description instead of a spec. Only runs when the user types /deliver; never invoke it on your own inference.
+description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to merge-ready PRs unattended, in the mode its ## Delivery section names (quick, full or stacked) — implement, QA loop, local review loop, PR, CI, final pass — and stop only for decisions the spec does not settle. Also takes a plain bug description instead of a spec. Only runs when the user types /deliver; never invoke it on your own inference.
 argument-hint: "<path to spec .md> | <bug description> [--testers 2]"
 disable-model-invocation: true
 ---
 
 # deliver
 
-Carry one spec from approved to merge-ready without the user watching. The user is pinged for two things only: a decision **Fix or escalate** says to escalate, and "ready to merge". Every other open fork is decided and listed under **Decided for you** on the evidence page. Merging is theirs.
+Carry one spec from approved to merge-ready without the user watching. The user is pinged for two things only: a decision the spec does not settle, and "ready to merge". Merging is theirs.
 
 Delivery rules: `references/delivery-rules.md` in this skill's folder (Delivery mode, Local checks, Light agents, Branch, Commit discipline, Decide once, Shortcuts, Mutation check, Report rules, Ticket status, Watchdog on every Workflow run, Cleanup, Fix or escalate, Implementer agents, Stop rules, Asking the user; Worktree tripwire only if you are not already in a worktree, which its first paragraph says how to tell).
 
@@ -98,8 +98,8 @@ Ping "ready to merge" only when all of these hold; otherwise escalate what is mi
 - `processes.md` has no line still marked `running`, and the **Cleanup** check finds nothing this run left behind.
 - The final `gauntlet:e2e` run returned done: every Acceptance item passed live with checked proof, and each UI surface has a walkthrough video (`qa.md`).
 
-Then: write the full report per **Report rules** at the top of the PR body, its decided-for-you lines under **Decided for you**, add an **Evidence** section built from `qa.md`: one line per Acceptance item with its result, what its file shows, and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, move the ticket to In Review per **Ticket status**, and send a PushNotification: "<feature>: PR #<n> ready to merge".
+Then: write the full report per **Report rules** at the top of the PR body, add an **Evidence** section built from `qa.md`: one line per Acceptance item with its result, what its file shows, and the local path, plus each walkthrough video with the items it covers. Say once at the top that the files are on the author's machine, not attached, mark the PR ready if it was a draft, move the ticket to In Review per **Ticket status**, and send a PushNotification: "<feature>: PR #<n> ready to merge".
 
 **Late feedback.** When the user asks for a change after this point, follow **Late feedback** in the shared rules.
 
-**Briefing.** Every run ends with one, ready or not (an escalation stop too): have a Sonnet agent write `<evidence folder>/briefing.json` per **Light agents** and `${CLAUDE_SKILL_DIR}/references/briefing.md`, with every `decided-for-you` line of `decisions.md` in `decided_for_you`; check it, rebuild the evidence page (`python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`) so the briefing sits above the evidence, and open it: `open "<evidence folder>/index.html"`. Never only say that the evidence is ready. If the session runs in a worktree you entered, delete its `.build-output/` folder, then exit it with `action: "keep"`. If the user merges in this session, finish **Cleanup** step 6 then: remove the worktree and branch, and delete every simulator this run created.
+**Briefing.** Every run ends with one, ready or not (an escalation stop too): have a Sonnet agent write `<evidence folder>/briefing.json` per **Light agents** and `${CLAUDE_SKILL_DIR}/references/briefing.md`; check it, rebuild the evidence page (`python3 ${CLAUDE_PLUGIN_ROOT}/skills/e2e/scripts/evidence_page.py "<evidence folder>"`) so the briefing sits above the evidence, and open it: `open "<evidence folder>/index.html"`. Never only say that the evidence is ready. If the session runs in a worktree you entered, delete its `.build-output/` folder, then exit it with `action: "keep"`. If the user merges in this session, finish **Cleanup** step 6 then: remove the worktree and branch, and delete every simulator this run created.
