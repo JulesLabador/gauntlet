@@ -8,7 +8,7 @@ Write it to `<evidence folder>/briefing.json` from `state.md`, `decisions.md`, `
 |---|---|---|
 | `summary` | string | Two or three sentences: what the change does for the user. |
 | `status` | `[{label, value}]` | One pill each for the PR, the ticket, live QA, CI and merge readiness. State them as they are: "CI: not run" rather than leaving the pill out. |
-| `feedback` | `[{date, asked, changed, proof}]` | One entry per **Late feedback** request (`delivery-rules.md`), newest first. `asked`: the request in one plain line. `changed`: what the product does now, then what it did before. `proof`: the headings of the images that show it. |
+| `feedback` | `[{date, asked, changed, proof}]` | One entry per **Late feedback** request (`delivery-rules.md`), newest first. `asked`: the request in one plain line. `changed`: what the product does now, then what it did before. `proof`: a list of the headings of the images that show it (`["Heading one", "Heading two"]`). |
 | `actions` | `[{when, title, text}]` | Every step only the user can take, in the order they need doing: fix a blocker, set secrets, apply for access, run a migration, merge. `when` is a short tag such as "Now", "Before release" or "Merge". |
 | `changes` | `[{title, text}]` | What changed for the people using the product, two to six tiles. |
 | `diagrams` | `[{title, caption, before, after}]` | One before-and-after data-flow diagram per flow or boundary the change moves: services as lanes, numbered arrows for what moves between them, and where data is stored. No cap; shown above `how_it_works`. See **Diagrams** below. |

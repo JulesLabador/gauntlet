@@ -185,7 +185,9 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
     status = items("status", lambda x: f'<span class="pill"><b>{esc(x["label"])}</b> {esc(x["value"])}</span>')
     out = f'<p class="summary">{esc(data["summary"])}</p>' + (f'<div class="pills">{status}</div>' if status else "")
     def feedback_row(x: dict) -> str:
-        proof = f'<p><b>See:</b> {esc(", ".join(x["proof"]))}</p>' if x.get("proof") else ""
+        seen = x.get("proof")
+        seen = seen if isinstance(seen, str) else ", ".join(seen or [])
+        proof = f'<p><b>See:</b> {esc(seen)}</p>' if seen else ""
         return f'<div class="row"><span class="when">{esc(x.get("date", ""))}</span><div><h3>{esc(x["asked"])}</h3><p>{esc(x["changed"])}</p>{proof}</div></div>'
 
     out += section("Changed after your feedback", items("feedback", feedback_row))
