@@ -268,6 +268,7 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
 
     status = items("status", lambda x: f'<span class="pill"><b>{esc(x["label"])}</b> {esc(x["value"])}</span>')
     out = f'<p class="summary">{esc(data["summary"])}</p>' + (f'<div class="pills">{status}</div>' if status else "")
+    out += section("Walkthrough video", "".join(f'<video controls preload="metadata" src="{esc(v)}"></video>' for v in videos))
     def feedback_row(x: dict) -> str:
         seen = x.get("proof")
         seen = seen if isinstance(seen, str) else ", ".join(seen or [])
@@ -276,7 +277,6 @@ def briefing(data: dict, videos: list[str]) -> tuple[str, list[tuple[str, str]]]
 
     out += section("Changed after your feedback", items("feedback", feedback_row))
     links = items("links", lambda x: f'<a class="link" href="{esc(x["url"])}">{esc(x["label"])}</a>')
-    links += "".join(f'<a class="link" href="{esc(v)}">Walkthrough video: {esc(Path(v).name)}</a>' for v in videos)
     out += section("Links", f'<div class="links">{links}</div>' if links else "")
     out += section("Pull requests, in merge order", items("pull_requests", pull_request))
     out += section("What you need to do", items("actions", lambda x: f'<div class="row"><span class="when">{esc(x.get("when", ""))}</span><div><h3>{esc(x["title"])}</h3><p>{esc(x.get("text", ""))}</p></div></div>'), "act")
@@ -370,7 +370,7 @@ pre.code{margin:0;font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap;ove
 .toc a{text-decoration:none}.toc a:hover{text-decoration:underline}.n{font-size:12px;color:var(--muted);font-weight:400}
 h3 .surface,.toc .surface{font-size:11px;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:6px;font-weight:600}
 article,h2{scroll-margin-top:16px}html{scroll-behavior:smooth}
-.links{display:flex;flex-wrap:wrap;gap:8px}.link{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none}.link:hover{border-color:var(--fg)}
+video{width:100%;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.links{display:flex;flex-wrap:wrap;gap:8px}.link{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none}.link:hover{border-color:var(--fg)}
 .follow .row{border-left:3px solid var(--ok)}.ticket{display:inline-block;margin:0 0 6px;font:700 12px ui-monospace,monospace;padding:2px 8px;border-radius:6px;background:var(--ok);color:#fff;text-decoration:none}.ticket.none{background:var(--mark)}
 .schema table{margin:10px 0 0;font-size:14px}.schema th{text-align:left;font-size:12px;text-transform:uppercase;color:var(--muted);padding:0 12px 6px 0}.schema td,.schema td:first-child{width:auto;font-weight:400;padding:6px 12px 6px 0}.schema td:last-child{width:50%}
 .areas{columns:3 260px;column-gap:14px}.area{break-inside:avoid;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:var(--bg)}.area h3{font-size:13px;margin:0 0 6px}
