@@ -113,12 +113,12 @@ test('review round: verifiers that agree keep the action, and a failed Codex ver
 
 const disc = { empty: false, working_tree_dirty: false, git_cmd: 'git diff origin/main...HEAD', target_label: 'branch', files: ['a.ts'], stat: '1 file', convention_paths: [], pr_context: '', at_head: true, pstack_dir: '/p', matt_dir: '/m' }
 const finding = title => ({ findings: [{ title, body: 'b', priority: 1, confidence: 0.9, file: 'a.ts', line_start: 1, line_end: 2 }] })
-const crossexam = (mode, replies) => run('crossexam.js', { target: 'main', mode, repo: '/repo' }, { 'discover-target': disc, ...replies })
+const crossexam = (mode, replies, extra = {}) => run('crossexam.js', { target: 'main', mode, repo: '/repo', ...extra }, { 'discover-target': disc, ...replies })
 
 test('crossexam deep without Codex: the Claude adversary runs alone and the report says so', async () => {
   const { result, labels } = await crossexam('deep', { 'codex-check': MISSING, 'review:adversarial': finding('claude bug') })
-  assert.ok(labels.includes('review:adversarial'))
-  assert.ok(!labels.includes('review:adversarial-codex'))
+  assert.ok(labels.includes('review:adversarial:r1'))
+  assert.ok(!labels.some(l => l.startsWith('review:adversarial-codex')))
   assert.equal(result.codex.available, false)
   assert.ok(result.lenses.some(n => n.startsWith('adversarial-codex skipped (the Codex CLI is not installed)')))
 })
@@ -135,8 +135,18 @@ test('crossexam deep with Codex: both adversaries reach the merge', async () => 
 test('crossexam deep: a failed Codex adversary is reported and Claude still reviews', async () => {
   const { result, calls } = await crossexam('deep', { 'codex-check': LOGGED_IN, 'review:adversarial-codex': { ok: false, error: 'bad json' }, 'review:adversarial': finding('claude bug') })
   assert.match(calls.find(c => c.label === 'merge-dedup').prompt, /\[adversarial\] claude bug/)
-  assert.deepEqual(result.codex.fell_back, ['review:adversarial-codex'])
+  assert.deepEqual(result.codex.fell_back, ['review:adversarial-codex:r1'])
   assert.ok(result.lenses.some(n => n.startsWith('adversarial-codex UNAVAILABLE')))
+})
+
+test('crossexam deep with rounds: each adversary is asked again with what it reported until two passes add nothing', async () => {
+  const { calls } = await crossexam('deep', { 'codex-check': LOGGED_IN, 'review:adversarial-codex': relayed(finding('codex bug')), 'review:adversarial': finding('claude bug') }, { rounds: 4 })
+  const claude = calls.filter(c => /^review:adversarial:r\d$/.test(c.label))
+  const codex = calls.filter(c => /^review:adversarial-codex:r\d$/.test(c.label))
+  assert.deepEqual(claude.map(c => c.label), ['review:adversarial:r1', 'review:adversarial:r2', 'review:adversarial:r3'])
+  assert.equal(codex.length, 3)
+  assert.doesNotMatch(claude[0].prompt, /already_reported/)
+  assert.match(claude[1].prompt, /<already_reported>\n  - claude bug/)
 })
 
 test('crossexam shallow never checks for Codex', async () => {

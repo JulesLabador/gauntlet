@@ -1,6 +1,6 @@
 export const meta = {
   name: 'ship-local-review-round',
-  description: 'One /review local round: crossexam (deep on round 1, shallow after; it runs mattpocock code-review inside) + ponytail-review (+ audit-branch when the repo has it), deduped against the ledger, verified and sorted',
+  description: 'One /review local round: crossexam (deep on round 1 with every lens asked again until it finds nothing new, shallow after; it runs mattpocock code-review inside) + ponytail-review (+ audit-branch when the repo has it), deduped against the ledger, verified and sorted',
   phases: [
     { title: 'Review', detail: 'the reviewers on the branch vs origin/main, or only the commits since `since`' },
     { title: 'Triage', detail: 'dedupe and drop ledger matches' },
@@ -132,7 +132,7 @@ phase('Review')
 // Codex's own review is an optional extra reviewer: skipped without Codex, and never a missing reviewer.
 const [codexReview, cx, ponytail, audit] = await parallel([
   () => codexCall({ phase: 'Review', label: 'codex-review', dir: repo, run: `git fetch -q origin; codex review --base ${codexQuote(since || 'origin/main')} -c 'sandbox_mode="read-only"' > "$D/out.json" 2>&1` }),
-  () => workflow({ scriptPath: crossexamScript }, { target: range, mode, repo, spec }),
+  () => workflow({ scriptPath: crossexamScript }, { target: range, mode, repo, spec, ...(round === 1 ? { rounds: 4 } : {}) }),
   () => agent(reviewerPrompt('ponytail:ponytail-review', `with args "${since ? `commits since ${since}` : 'the branch vs origin/main'}"`), { label: 'ponytail-review', model: 'sonnet' }),
   ...(auditBranch ? [() => agent(
     `Read ${auditBranch} and follow it to audit ${scope} in ${repo} (run \`git fetch origin\` first). ` +

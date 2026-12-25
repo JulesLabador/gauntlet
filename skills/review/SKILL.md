@@ -34,7 +34,7 @@ Workflow({ scriptPath: "${CLAUDE_PLUGIN_ROOT}/workflows/ship-local-review-round.
           since: "<HEAD sha the previous round started from; omit on round 1>" } })
 ```
 
-**Round 1 is two deep reviews at once**: launch the Workflow twice in the same turn with the same args, each with its own watchdog. A deep review finds a different sample of problems each time it runs, so two up front catch what a later deep pass would otherwise find after QA. The round's result is the union of both: a finding both return (same file and title, or the same file:line and claim) counts once, and either run's `error` stops the round as below.
+**Round 1 keeps asking until dry**: the workflow tells each crossexam reviewer, Codex included, what it already reported and asks for different issues, until two passes in a row add nothing (at most 4). One launch; do not run a second deep review beside it.
 
 `mode` is `deep` on round 1 and `shallow` after; it is crossexam's tier, and in a shallow round every reviewer sees only the commits since `since`. Record each round's starting `git rev-parse HEAD` in `state.md` before launching it, so the next round can pass it as `since`. Arm a watchdog on every round. If a round was cut off, relaunch it with the same args plus `resumeFromRunId`. If it returns `error`, **stop** and report its `detail` (e.g. which plugin to install). Then:
 - `fix`: fix it (yourself or through an implementer pinned per **Implementer agents**), with a test that passes the **Mutation check** when it is a behaviour bug (tier and fakes per `gauntlet:write-tests`); commit; add a `fixed` ledger line. `<claim>` is the finding's `title` verbatim.

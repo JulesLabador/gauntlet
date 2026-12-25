@@ -67,7 +67,7 @@ const REPO_NOTE = REPO
 const THRESHOLD = 0.6
 const ROUNDS_OVERRIDE = (Number.isInteger(ARGOBJ.rounds) && ARGOBJ.rounds > 0) ? ARGOBJ.rounds : null
 const MAX_ROUNDS = ROUNDS_OVERRIDE || (budget.total ? 4 : 1)
-const DRY_STOP = 2                          // stop after this many consecutive Sonnet rounds with no new findings
+const DRY_STOP = 2                          // stop after this many consecutive rounds of a lens with no new findings
 
 // Payloads interpolated into the prompts below (PR bodies, file paths, finding text) can contain a
 // closing tag and break out of their element, turning data into instructions. Escape before fencing.
@@ -519,10 +519,12 @@ if (MODE === 'rules') {
 phase('Review')
 const seenKey = f => `${f.file}:${Math.floor((f.line_start || 0) / 8)}:${(f.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 28)}`
 
+const avoidBlock = seenTitles => seenTitles.length
+  ? `\nPrevious rounds already reported the issues in <already_reported> — do NOT repeat them; look for DIFFERENT, additional issues:\n<already_reported>\n${seenTitles.map(t => `  - ${esc(t)}`).join('\n')}\n</already_reported>`
+  : ''
+
 function reviewerPrompt(angle, seenTitles) {
-  const avoid = seenTitles.length
-    ? `\nPrevious rounds already reported the issues in <already_reported> — do NOT repeat them; look for DIFFERENT, additional issues:\n<already_reported>\n${seenTitles.map(t => `  - ${esc(t)}`).join('\n')}\n</already_reported>`
-    : ''
+  const avoid = avoidBlock(seenTitles)
   return `You are a code review agent. Angle: ${angle.title}
 ${REPO_NOTE}
 Get the full diff with: \`${gitCmd}\`
@@ -585,7 +587,29 @@ async function runSonnetLenses() {
 }
 
 // Adversarial lens: assumes the diff is wrong and hunts the concrete trigger that breaks it.
-const adversarialPrompt = () =>
+// One lens asked again with what it already reported, until DRY_STOP rounds in a row add nothing. null when its first round failed.
+async function repeatUntilDry(name, once) {
+  const seen = new Set()
+  const collected = []
+  let dryRounds = 0
+  for (let round = 0; round < MAX_ROUNDS && dryRounds < DRY_STOP; round++) {
+    const raw = await once(collected.map(f => f.title), round)
+    if (!raw) { if (round === 0) return null; break }
+    let fresh = 0
+    for (const f of raw) {
+      const k = seenKey(f)
+      if (seen.has(k)) continue
+      seen.add(k)
+      collected.push(f)
+      fresh++
+    }
+    log(`${name} round ${round + 1}: ${raw.length} raw, ${fresh} new (total ${collected.length})`)
+    dryRounds = fresh === 0 ? dryRounds + 1 : 0
+  }
+  return collected
+}
+
+const adversarialPrompt = (seenTitles = []) =>
     `You are the ADVERSARIAL reviewer: assume this diff is wrong and prove it. Be relentless.${REPO_NOTE}
 Get the full diff with: \`${gitCmd}\`
 Changed files (review EVERY one; paths are relative to the repo root${REPO ? ` ${REPO}` : ''}):
@@ -604,17 +628,21 @@ Approach every change as a skeptic trying to break it. For each hunk, construct 
 Every finding MUST name the exact trigger and the wrong outcome — never "this could be fragile". Prefer few concrete, high-confidence findings over many speculative ones.
 ${CRITICAL}
 
+${avoidBlock(seenTitles)}
+
 Follow <finding_format> for every finding:${FINDING_FORMAT}
 
 Return your findings via the structured output.`
 function adversarialThunk() {
-  return () => agent(adversarialPrompt(), { phase: 'Review', label: 'review:adversarial', model: 'opus', schema: FINDINGS_SCHEMA })
-    .then(r => ((r && r.findings) || []).map(f => ({ ...f, source: 'adversarial' })))
+  return () => repeatUntilDry('adversarial', (seenTitles, round) =>
+    agent(adversarialPrompt(seenTitles), { phase: 'Review', label: `review:adversarial:r${round + 1}`, model: 'opus', schema: FINDINGS_SCHEMA })
+      .then(r => r && (r.findings || []).map(f => ({ ...f, source: 'adversarial' }))))
 }
 // The same attack from a second model family. A finding both models raise counts as two lenses and auto-confirms.
 function adversarialCodexThunk() {
-  return () => codexCall({ phase: 'Review', label: 'review:adversarial-codex', prompt: adversarialPrompt(), schema: FINDINGS_SCHEMA, dir: REPO })
-    .then(r => r && (r.findings || []).map(f => ({ ...f, source: 'adversarial-codex' })))
+  return () => repeatUntilDry('adversarial-codex', (seenTitles, round) =>
+    codexCall({ phase: 'Review', label: `review:adversarial-codex:r${round + 1}`, prompt: adversarialPrompt(seenTitles), schema: FINDINGS_SCHEMA, dir: REPO })
+      .then(r => r && (r.findings || []).map(f => ({ ...f, source: 'adversarial-codex' }))))
 }
 
 const MERGE_SCHEMA = {
