@@ -25,6 +25,8 @@ def main(timeline_path, concurrency_path):
         "question_answer_minutes_median": round(st.median(r["dur"] for r in asks) / 60, 1),
         "question_hours_total": round(sum(r["dur"] for r in asks) / 3600),
         "question_hours_from_waits_under_4h": round(sum(r["dur"] for r in asks if r["dur"] < 4 * 3600) / 3600),
+        "minutes_from_long_answer_to_run_end_median": round(st.median(
+            (runs[r["run"]]["start"] + runs[r["run"]]["dur"] - r["s"] - r["dur"]) / 60 for r in asks if r["dur"] >= 4 * 3600)),
         "overlap": {k: waits["summary"][k] for k in ("peak_running", "mean_running_while_any", "wait_hours")},
     }
     print(json.dumps(out, indent=1))

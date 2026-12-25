@@ -215,9 +215,7 @@ A loop stops after a round with no new valid findings or confirmed bugs, or afte
 
 ## Asking the user
 
-AskUserQuestion blocks this session, not the background work it started, so ask while that work runs and the user's answer costs the run nothing. Append each escalation to `questions.md` (question, 2–4 options with the recommended one first, what it blocks). Keep working on everything it does not block. Ask at the first of these moments:
-- a background Workflow round, implementer or CI wait is running: launch the next one first, then ask;
-- no independent work is left.
+AskUserQuestion blocks this session until the user answers, which can be overnight; only the background work already launched keeps going. So the question waits and the run works first. Append each escalation to `questions.md` (question, 2–4 options with the recommended one first, what it blocks), then keep working on everything it does not block: other fixes, other surfaces' QA, review rounds, CI fixes, the final pass. Ask only when **nothing independent is left**: every remaining step waits on an answer, and every background Workflow, implementer or CI wait that can start has been launched.
 
 1. If the code is pushable, push and open (or keep) the PR as a draft with the open decisions in its body, so CI runs while you wait.
 2. Send a PushNotification: "<feature>: N decisions need you".
