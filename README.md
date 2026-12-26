@@ -71,7 +71,7 @@ In Claude Code, type the slash command. In Codex, mention the skill with `$` (fo
 | `pr-review-wait` | Waits for CI, fixes what fails, and answers any review comment a person left. | `<PR number or URL>` |
 | `write-tests` | Picks the cheapest test that proves a behaviour (unit first, UI tests only for what a running UI alone shows) and writes it on fakes: no real accounts, backend or live data. The other skills follow it whenever they write a test. | what you're testing, or a slow suite |
 
-In Claude Code, `deliver` and `deliver-lite` run only when you call them. The other skills, and in Codex all nine, can also start on their own when your request matches them.
+In Claude Code, `deliver` runs when you call it, or when a session's brief or its coordinator names it and a spec (one session per pull request). `deliver-lite` runs only when you call it. The other skills, and in Codex all nine, can also start on their own when your request matches them.
 
 ## The spec
 

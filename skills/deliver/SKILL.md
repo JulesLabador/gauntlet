@@ -1,8 +1,7 @@
 ---
 name: deliver
-description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to merge-ready PRs unattended, in the mode its ## Delivery section names (quick, full or stacked) — implement, QA loop, local review loop, PR, CI, final pass — and stop only for decisions the spec does not settle. Also takes a plain bug description instead of a spec. Only runs when the user types /deliver; never invoke it on your own inference.
+description: Take an approved spec (a markdown file, usually .specs/<feature>.md) to merge-ready PRs unattended, in the mode its ## Delivery section names (quick, full or stacked) — implement, QA loop, local review loop, PR, CI, final pass — and stop only for decisions the spec does not settle. Also takes a plain bug description instead of a spec. Use when the user types /deliver, or when the session's brief or its coordinator names /gauntlet:deliver and a spec; for any other request to build something, suggest it and wait.
 argument-hint: "<path to spec .md> | <bug description> [--testers 2]"
-disable-model-invocation: true
 ---
 
 # deliver
