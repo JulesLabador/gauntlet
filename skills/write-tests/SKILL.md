@@ -11,14 +11,14 @@ A test proves one behaviour at the **lowest tier** that can see it, on in-memory
 
 Name the behaviour as a rule ("a show already on the list is not offered again"), then find the code that decides it.
 
-- It decides in a model, service or view model: go to step 2.
-- It decides in a view, screen or component: move the rule into a view model, model or service first, leaving the view to render the result. Then go to step 2. A rule a unit test cannot reach is a seam in the wrong place, not a reason for a UI test.
+- It decides in a model, service, view model or hook: go to step 2.
+- It decides in a view, screen or component: move the rule into a view model, hook, model or service first, leaving the view to render the result. Then go to step 2. A rule a unit test cannot reach is a seam in the wrong place, not a reason for a UI test.
 
 ## 2. Pick the tier
 
 Take the first tier that can see the behaviour:
 
-1. **Unit test**: rules, state transitions, filtering, copy choices, ordering, error handling. The default. Drive the view model or service with fakes and assert on its state.
+1. **Unit test**: rules, state transitions, filtering, copy choices, ordering, error handling. The default. Drive the view model, hook or service with fakes and assert on its state.
 2. **Integration test**: two real pieces meeting at a seam (a query against an in-process database, a parser against a real fixture file, a migration). Still no network.
 3. **UI test**: only what a running UI alone can show:
    - focus and keyboard (clearing a field keeps the keyboard up)
@@ -28,11 +28,17 @@ Take the first tier that can see the behaviour:
 
 A UI test that taps a control and asserts the control is selected proves nothing the framework does not already guarantee. Drop it.
 
+A screen or page test that draws the whole screen is a **wiring test**: one per flow, proving the pieces are joined (a tap reaches the save, and the result is drawn). A rule proved at a lower tier is proved once, there.
+
 **Done** when every behaviour has a named tier, and every UI test on the list names which of the four kinds above it is.
 
 ## 3. Check what already proves it
 
 Search the existing tests for the rule before writing one. Slow suites are usually duplicates: a UI test re-checking a rule a unit test already covers. When the lower tier already proves it, delete the higher-tier test and name the covering test in the commit.
+
+- **One test per rule.** Rows of a table test are different rules; several inputs that take the same branch are one row.
+- **A test sits beside the code that decides the rule,** in that file's own test file, even when a larger test file for the screen is already open. A test that draws a whole screen to check a timer or a save order is at the wrong tier.
+- **A review or QA finding gets its test at the tier of its fix.** A fix in a service gets a service test.
 
 ## 4. Write it on fakes
 
@@ -48,6 +54,8 @@ And every assertion must be able to fail:
 
 - **Expected values come from outside the code under test.** Work them out by hand or from the spec. One computed by the code or its helpers passes whatever the code does.
 - **No tests of a constant.** `expect(MAX_RETRIES).toBe(5)` only fails when someone changes it on purpose. Test the behaviour the constant drives.
+- **Fake only boundaries:** the network, server calls, storage, time, analytics, error reporting. The project's own modules run for real. How many times a boundary was called is behaviour (a save sent twice is a bug). How often, or in what order, the project's own functions ran is implementation: a speed concern gets a measurement, and a test only for a result a user can see.
+- **Two edits.** Break the behaviour (a wrong value, a skipped or doubled save): the test fails. Change the internals and keep every result: the test passes. Keep a test that meets both.
 - **Assert on what the code did, never on the fake.** A test that checks only that a fake returned what it was told to tests the fake.
 - **No test-only methods on production code.** Helpers a test needs live in test code.
 - **Wait on a condition, never a fixed delay,** in any async test: poll for the state you need, with a timeout. A fixed delay is allowed only after that state holds, with a comment saying why.
